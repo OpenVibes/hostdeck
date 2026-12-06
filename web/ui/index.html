@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Hostdeck</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <aside class="side">
+    <div class="brand"><img src="/icon.svg" alt=""><span>Hostdeck</span></div>
+    <nav id="hosts" class="hosts" aria-label="Hosts"></nav>
+    <button class="ghost add" data-act="add-host">+ Add host</button>
+  </aside>
+
+  <main id="main" class="main">
+    <section class="empty" id="welcome" hidden>
+      <h1>Add your first <span class="shine">host</span></h1>
+      <p>Hostdeck controls Linux and Mac machines over SSH. Pick a host from your SSH config, type <code>user@address</code>, or choose this computer. Keys only: it never asks for or stores a password.</p>
+      <button class="primary" data-act="add-host">Add host</button>
+    </section>
+
+    <div id="deck" hidden>
+      <header class="top">
+        <span id="dot" class="dot"></span>
+        <div class="title">
+          <h1 id="host-name"></h1>
+          <p id="host-sub"></p>
+        </div>
+        <div class="top-actions">
+          <span id="busy" class="spinner" hidden></span>
+          <button id="lock-btn" class="ghost" data-act="lock-button" hidden></button>
+          <button class="ghost icon" data-act="refresh" title="Refresh now" aria-label="Refresh">↻</button>
+          <button class="ghost icon" data-act="edit-host" title="Edit this host" aria-label="Edit host">⚙</button>
+        </div>
+      </header>
+      <nav id="tabs" class="tabs" role="tablist"></nav>
+      <div id="banner"></div>
+      <section id="view" class="view"></section>
+    </div>
+  </main>
+
+  <dialog id="editor">
+    <form method="dialog" id="editor-form">
+      <h2 id="editor-title">Add a host</h2>
+      <label>Name <input name="name" required placeholder="Office PC" autocomplete="off"></label>
+      <label>SSH host
+        <span class="row">
+          <input name="target" required placeholder="my-server or user@192.168.1.20" list="ssh-hosts" autocomplete="off" spellcheck="false">
+          <button type="button" class="ghost" data-act="test-host">Test</button>
+        </span>
+        <datalist id="ssh-hosts"></datalist>
+        <small id="test-result" class="hint">Uses your own SSH config and keys. <code>local</code> is this computer, without SSH.</small>
+      </label>
+      <label>Services to show
+        <input name="services" placeholder="user:syncthing docker.service" autocomplete="off" spellcheck="false">
+        <small class="hint">Linux: systemd units, <code>user:</code> for your own. macOS: launchd labels. Separate with spaces.</small>
+      </label>
+      <label>Health checks
+        <textarea name="checks" rows="4" placeholder="Photos = http://127.0.0.1:2283/api/server/ping" spellcheck="false"></textarea>
+        <small class="hint">One per line, <code>Name = URL</code>, checked from the host: http(s)://, tcp://host:port, systemd://unit, systemd-user://unit, launchd://label.</small>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" class="danger ghost" data-act="remove-host" id="remove-host">Remove</button>
+        <span class="spacer"></span>
+        <button type="button" class="ghost" data-act="close-editor">Cancel</button>
+        <button type="submit" class="primary" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <div class="dialog-actions">
+        <span class="spacer"></span>
+        <button value="cancel" class="ghost">Cancel</button>
+        <button value="ok" class="danger" id="confirm-ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

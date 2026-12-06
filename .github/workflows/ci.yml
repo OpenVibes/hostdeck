@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    name: Agents and web client
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Shell syntax
+        run: for f in agent/*/control.sh helpers/linux/*.sh helpers/linux/hostdeck-desktop-login; do bash -n "$f"; done
+      - name: Python syntax
+        run: python -m py_compile web/*.py agent/linux/*.py helpers/linux/*.py macos/*.py
+      - name: JavaScript syntax
+        run: for f in web/ui/app.js site/main.js agent/macos/*.js; do node --check "$f"; done
+      - name: Linux agent answers hd status
+        run: |
+          out=$( (cat agent/linux/control.sh; echo "hd status") | bash -s )
+          echo "$out" | grep -q '^os=linux$'
+          echo "$out" | grep -q '^end=1$'
+      - name: Web client starts and guards its API
+        run: |
+          python web/hostdeck.py --port 7878 --no-browser > /tmp/hd.log 2>&1 &
+          for i in $(seq 20); do grep -q token= /tmp/hd.log && break; sleep 0.5; done
+          token=$(grep -o 'token=[A-Za-z0-9_-]*' /tmp/hd.log | head -1 | cut -d= -f2)
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7878/api/hosts)" = 403
+          curl -sf -H "X-Hostdeck-Token: $token" http://127.0.0.1:7878/api/hosts | python -c 'import json,sys; json.load(sys.stdin)'
+
+  macos:
+    name: Mac app builds
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd macos && python3 gen-agent.py && swift build -c release

@@ -1,0 +1,8 @@
+.DS_Store
+__pycache__/
+*.pyc
+macos/.build/
+macos/.swiftpm/
+macos/dist/
+macos/AppIcon.iconset/
+macos/icon-1024.png

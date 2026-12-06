@@ -1,0 +1,71 @@
+#!/bin/bash
+# Logs one user in to the desktop from the GDM login screen, without a password,
+# then locks the screen. Used by Hostdeck's "Log in" button through a sudoers
+# rule that allows exactly this file, with no arguments.
+#
+# How: turns on GDM automatic login, restarts GDM (only while nobody is logged
+# in on the screen), and turns automatic login off again as soon as the session
+# exists, or on any exit. A normal boot still asks for the password.
+#
+# install-desktop-login.sh installs it as /usr/local/sbin/hostdeck-desktop-login
+# (root:root 0755) with the user name filled in. Ignores all arguments and environment.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 022
+
+U="__HOSTDECK_USER__"
+CONF=/etc/gdm3/custom.conf
+[ -f "$CONF" ] || CONF=/etc/gdm/custom.conf
+[ -f "$CONF" ] || { echo "GDM's custom.conf was not found. This helper only works with GDM." >&2; exit 1; }
+BAK=/run/hostdeck-desktop-login.custom.conf
+LOCK=/run/hostdeck-desktop-login.lock
+
+exec 9>"$LOCK"
+flock -n 9 || { echo "A login is already in progress." >&2; exit 1; }
+
+desktop_session() {
+  loginctl list-sessions --no-legend 2>/dev/null |
+    awk -v u="$U" '$3==u && $4=="seat0" && $6=="user" {print $1; exit}'
+}
+
+if S=$(desktop_session) && [ -n "$S" ]; then
+  echo "Already logged in (session $S)."
+  exit 0
+fi
+
+# A leftover backup means an earlier run died before restoring: restore it now.
+[ -f "$BAK" ] && cp -p "$BAK" "$CONF"
+cp -p "$CONF" "$BAK"
+restore() { [ -f "$BAK" ] && cp -p "$BAK" "$CONF" && rm -f "$BAK"; }
+trap restore EXIT
+
+awk -v u="$U" '
+  /^[[:space:]]*AutomaticLogin(Enable)?[[:space:]]*=/ {next}
+  {print}
+  /^\[daemon\][[:space:]]*$/ {print "AutomaticLoginEnable=true"; print "AutomaticLogin=" u}
+' "$BAK" > "$CONF.tmp"
+grep -q '^AutomaticLogin=' "$CONF.tmp" || printf '[daemon]\nAutomaticLoginEnable=true\nAutomaticLogin=%s\n' "$U" >> "$CONF.tmp"
+chmod 644 "$CONF.tmp"
+mv "$CONF.tmp" "$CONF"
+
+echo "Restarting the login screen..."
+systemctl restart gdm 2>/dev/null || systemctl restart gdm3
+
+S=""
+for _ in $(seq 1 60); do
+  S=$(desktop_session) && [ -n "$S" ] && break
+  sleep 1
+done
+restore
+trap - EXIT
+[ -n "$S" ] || { echo "No desktop session appeared within 60 s." >&2; exit 1; }
+echo "Logged in (session $S). Locking the screen..."
+
+# GNOME Shell needs a few seconds before it handles the lock request.
+for _ in $(seq 1 30); do
+  loginctl lock-session "$S" 2>/dev/null || true
+  [ "$(loginctl show-session "$S" -p LockedHint --value 2>/dev/null)" = yes ] && { echo "Locked."; exit 0; }
+  sleep 1
+done
+echo "Logged in, but the screen did not lock." >&2
+exit 2

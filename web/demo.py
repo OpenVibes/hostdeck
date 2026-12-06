@@ -1,0 +1,120 @@
+"""Made-up hosts for screenshots and for trying Hostdeck without a server.
+
+A host whose target starts with `demo-` (demo-linux, demo-mac) answers with canned
+data instead of running ssh. The Mac app has the same hosts (macos/.../Demo.swift).
+"""
+from __future__ import annotations
+
+import json
+import math
+import time
+
+LINUX_CAPS = "lock unlock volume brightness media open quit-browser awake night dnd profile notify docker services sleep shutdown"
+MAC_CAPS = "lock volume notify media open quit-browser awake services sleep shutdown"
+
+
+def status(mac: bool) -> str:
+    t = time.time()
+    if mac:
+        busy = (math.cos(t / 9) + 1) / 2
+        lines = [
+            "os=macos", "host=MacBook Air", "distro=macOS 15.4", "kernel=Darwin 24.4.0", "arch=arm64",
+            f"uptime={int(t) % 400000}", "ncpu=8", f"cpupct={0.08 + busy * 0.25:.3f}", "load=1.62 1.80 1.71",
+            "mem=16777216 6291456", "swap=1048576 838860", "disk=494384795648 271828182016 222556613632",
+            "bat=81 Discharging", "ip=192.168.1.52", f"net={int(t * 640_000)} {int(t * 120_000)}",
+            "seat=user", "locked=no", "volume=0.30", "muted=false",
+            "player=music", "pstatus=Paused", "title=Glass Harbour", "artist=Lumen Trio",
+            "browser=default", "browser=safari", "browser=firefox", "awake=false", "profile=balanced",
+            "svc=user:com.example.backup|active",
+            "proc=22.4|3.1|Xcode", "proc=9.8|1.9|Safari", "proc=4.2|0.6|WindowServer", "proc=1.4|0.4|Music",
+            f"caps={MAC_CAPS}",
+        ]
+    else:
+        busy = (math.sin(t / 7) + 1) / 2
+        lines = [
+            "os=linux", "host=studio", "distro=Ubuntu 24.04.2 LTS", "kernel=6.8.0-51-generic", "arch=x86_64",
+            "desktop=GNOME (wayland)", f"uptime={int(t) % 900000}", f"cpupct={0.18 + busy * 0.3:.3f}",
+            "load=2.14 1.87 1.52", "ncpu=16", "mem=32768000 19661000", "swap=8388608 8100000",
+            "disk=1000204886016 412316860416 587888025600",
+            f"gpu=NVIDIA GeForce RTX 4070, {int(30 + busy * 40)}, 5210, 12282, {int(54 + busy * 14)}, {int(60 + busy * 90)}",
+            f"cputemp={int((52 + busy * 16) * 1000)}", "nvmetemp=38850", "fan=1820", "fan=1795",
+            "ip=192.168.1.40", "wifi=-48|Home", f"net={int(t * 1_900_000)} {int(t * 420_000)}", "vpn=100.101.102.103",
+            "seat=user", "locked=no", "volume=0.42", "muted=false", "bright=180 255",
+            "player=spotify", "pstatus=Playing", "title=Night Drive", "artist=The Midnight Static",
+            "browser=default", "browser=firefox", "browser=chrome", "awake=true", "night=false", "dnd=false",
+            "profile=balanced",
+            "docker=jellyfin|running|Up 3 days (healthy)", "docker=postgres|running|Up 3 days",
+            "docker=uptime-kuma|running|Up 3 days", "docker=nextcloud|exited|Exited (0) 2 hours ago",
+            "svc=user:syncthing|active", "svc=system:docker|active",
+            "proc=38.2|4.1|ffmpeg", "proc=12.5|6.3|jellyfin", "proc=6.1|2.2|postgres", "proc=3.4|1.1|gnome-shell",
+            f"caps={LINUX_CAPS}",
+        ]
+    return "\n".join(lines + ["end=1"]) + "\n"
+
+
+def health(mac: bool) -> str:
+    now = time.time()
+    thermal = {"current_temp": None, "peak_24h": None, "peak_24h_ts": None, "current_streak_sec": 0,
+               "max_streak_24h_sec": 0, "max_streak_start": None, "max_streak_end": None,
+               "total_over90_24h_sec": 0, "episodes_count": 0, "episodes": []}
+    hist = []
+    if not mac:
+        for i in range(288):
+            c = 48 + 20 * (math.sin(i / 18) + 1) / 2 + (25 if 200 < i < 215 else 0)
+            hist.append({"ts": now - (288 - i) * 300, "rx_bps": 0, "tx_bps": 0, "rx_b": 0, "tx_b": 0,
+                         "cpu_t": round(c, 1), "gpu_t": round(c - 6, 1)})
+    up = lambda n, kind, detail, port=None, ms=None, ok=True: {  # noqa: E731
+        "name": n, "kind": kind, "port": port, "up": ok, "latency_ms": ms, "detail": detail}
+    services = ([up("SSH", "TCP", "Listening", 22, 1), up("Tailscale", "app", "connected"), up("backup", "launchd", "running")]
+                if mac else
+                [up("SSH", "TCP", "Listening", 22, 0.4), up("Docker", "systemd", "active"), up("Tailscale", "systemd", "active"),
+                 up("syncthing", "systemd", "active"), up("Jellyfin", "HTTP", "HTTP 200", 8096, 4.2),
+                 up("Nextcloud", "HTTP", "Unreachable", 8080, None, False)])
+    sess = lambda kind, src, dev, ago, active=True, detail="": {  # noqa: E731
+        "user": "sam", "kind": kind, "source_ip": src, "device_name": dev, "start_ts": now - ago,
+        "end_ts": None if active else now - ago + 1800, "duration_sec": ago if active else 1800, "active": active, "detail": detail}
+    data = {
+        "monitor": {"daemon_running": not mac, "started_at": now - 86400, "updated_at": now, "primary_iface": "wlan0",
+                    "thermal": {"cpu": thermal, "gpu": thermal}, "net": {}, "history": hist},
+        "services": services,
+        "active_sessions": [sess("Desktop (macOS)" if mac else "Desktop (Wayland)", "local", "On this computer", 15000),
+                            sess("SSH", "100.101.102.104", "laptop", 600)],
+        "login_history": [sess("SSH", "100.101.102.104", "laptop", 7200, False),
+                          {"user": "root", "kind": "Failed SSH", "source_ip": "203.0.113.9", "device_name": "",
+                           "start_ts": now - 9000, "end_ts": now - 9000, "duration_sec": 0, "active": False, "detail": ""}],
+        "failed_logins_24h": 0 if mac else 1,
+        "gpu_procs": [] if mac else [{"pid": 2210, "name": "ffmpeg", "service": "docker:jellyfin", "proc_type": "Compute",
+                                       "vram_mb": 1320, "sm_pct": 41, "mem_pct": 12}],
+        "cpu_procs": [{"pid": 2210, "name": "ffmpeg", "service": "docker:jellyfin", "cpu_pct": 38.2, "mem_pct": 4.1},
+                      {"pid": 1402, "name": "jellyfin", "service": "docker:jellyfin", "cpu_pct": 12.5, "mem_pct": 6.3},
+                      {"pid": 990, "name": "postgres", "service": "docker:postgres", "cpu_pct": 6.1, "mem_pct": 2.2}],
+        "docker_stats": [] if mac else [{"name": "jellyfin", "cpu_pct": "41.20%", "mem_usage": "2.1GiB / 31GiB", "net_io": "18.2GB / 1.1GB"},
+                                         {"name": "postgres", "cpu_pct": "1.04%", "mem_usage": "412MiB / 31GiB", "net_io": "88MB / 120MB"}],
+        "failed_units": [], "reboot_required": False, "checked_at": now,
+    }
+    return json.dumps(data)
+
+
+USB = json.dumps({"connected": [
+    {"bus": "001", "dev_num": "004", "vendor_id": "046d", "product_id": "c548", "name": "USB Receiver", "manufacturer": "Logitech",
+     "product": "USB Receiver", "serial": "", "speed": "USB 2.0 (480 Mbps)", "device_class": "HID (Keyboard/Mouse)", "is_hub": False, "port_path": "1-2"},
+    {"bus": "002", "dev_num": "002", "vendor_id": "0781", "product_id": "5583", "name": "Ultra Fit", "manufacturer": "SanDisk",
+     "product": "Ultra Fit", "serial": "", "speed": "USB 3.0 (5 Gbps)", "device_class": "Mass Storage", "is_hub": False, "port_path": "2-1"}],
+    "events_24h": [], "checked_at": 0})
+
+
+def answer(target: str, script: str) -> tuple[bool, str, str]:
+    mac = "mac" in target
+    if script == "uname -s\n":
+        return True, "Darwin\n" if mac else "Linux\n", ""
+    if script == "true\n" or script.startswith("uname -sr"):
+        return True, ("Darwin 24.4.0\nMacBook Air\n" if mac else "Linux 6.8.0\nstudio\n"), ""
+    if "\nhd 'status'\n" in script:
+        return True, status(mac), ""
+    if "Hostdeck health check" in script:
+        return True, health(mac), ""
+    if "Hostdeck USB view" in script or "CLASS_MAP" in script:
+        return True, USB, ""
+    if "\nhd " in script:
+        return True, "", ""
+    return False, "", "Not available in the demo."
