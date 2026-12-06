@@ -11,13 +11,17 @@ permissions:
 
 jobs:
   scripts:
-    name: Agents and web client
-    runs-on: ubuntu-latest
+    name: Agents and web client (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.9"
+          python-version: ${{ matrix.python }}
       - name: Shell syntax
         run: for f in agent/*/control.sh helpers/linux/*.sh helpers/linux/hostdeck-desktop-login; do bash -n "$f"; done
       - name: Python syntax
