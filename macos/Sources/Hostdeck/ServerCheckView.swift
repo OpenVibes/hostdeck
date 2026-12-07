@@ -85,6 +85,9 @@ struct ServerCheckView: View {
                     }
                     if data.monitor.daemonRunning {
                         Thermal90Card(monitor: data.monitor)
+                        if let battery = data.monitor.battery {
+                            BatteryHistoryCard(monitor: data.monitor, battery: battery)
+                        }
                     }
                     ServicesHealthCard(services: data.services)
                     HStack(alignment: .top, spacing: 12) {

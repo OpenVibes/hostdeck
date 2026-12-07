@@ -41,7 +41,7 @@ It works in every direction SSH does:
 - **Controls that adapt.** Every host reports what it can do (`caps=`). A headless server shows stats, services and containers; a desktop also gets sound, display, lock and media. Buttons that wouldn't work aren't shown.
 - **Live stats.** CPU, memory, swap, disk, GPU (NVIDIA), temperatures, fans, battery, network speed, Wi-Fi, VPN address, uptime and the top processes.
 - **Health tab.** Your services and checks (HTTP, TCP port, systemd, launchd), who is logged in right now and from where, recent logins and failed SSH attempts, failed units, whether a restart is pending, and what is using the CPU and GPU, grouped by container or service.
-- **Network tab (Linux).** Per-interface traffic, listening ports and the processes behind them. The Mac app can also take a short packet capture (needs `tcpdump` with capture rights on the host).
+- **Network tab (Linux).** Per-interface traffic, listening ports and the processes behind them. With the optional monitor: Wi-Fi signal over 24 hours and a log of internet outages. The Mac app can also take a short packet capture (needs `tcpdump` with capture rights on the host).
 - **USB tab.** What's plugged in, with speeds and classes, and (on Linux) a 24-hour connect and disconnect log.
 - **Media.** Play, pause, next and previous for whatever is playing: any MPRIS player on Linux (Spotify, browsers, VLC…), Music or Spotify on a Mac.
 - **Containers and services.** Start, stop and restart Docker containers, `systemctl --user` and system units, and launchd jobs.
@@ -196,7 +196,7 @@ Both clients keep hosts in `~/.config/hostdeck/hosts.json` (set `HOSTDECK_CONFIG
 
 Hostdeck works without these. Each is one script, and each says how to undo it.
 
-- **`helpers/linux/install-monitor.sh`** (no sudo): a small `systemd --user` service that samples temperatures and network totals every few seconds and keeps 24 hours. With it the Health tab shows thermal history and time above 90 °C, and the Network tab shows daily totals.
+- **`helpers/linux/install-monitor.sh`** (no sudo): a small `systemd --user` service that samples temperatures, network totals, Wi-Fi signal and battery every few seconds, checks every 15 seconds whether the internet is reachable (a plain TCP connect to 1.1.1.1, 8.8.8.8 or 9.9.9.9), and keeps 24 hours. With it the Health tab shows thermal history, time above 90 °C and a battery card (charge, charging, power draw, health, 24-hour chart), and the Network tab shows daily totals and a Wi-Fi and internet card: signal history and every outage, marked as "Wi-Fi dropped" or "Wi-Fi up, no internet". Run it again to update an installed monitor.
 
   ```bash
   sh helpers/linux/install-monitor.sh

@@ -101,6 +101,11 @@ struct PacketsView: View {
                         }
                     }
 
+                    // Wi-Fi signal, internet reachability and outages (needs the optional monitor)
+                    if data.monitor.daemonRunning {
+                        WifiHistoryCard(monitor: data.monitor)
+                    }
+
                     // Protocol & Packet Stats
                     PacketStatsCard(snmp: data.snmp, interfaces: data.interfaces)
 

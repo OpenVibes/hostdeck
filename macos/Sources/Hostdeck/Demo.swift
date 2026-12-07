@@ -127,10 +127,15 @@ enum Demo {
             for i in 0..<288 {
                 let ts = now - Double(288 - i) * 300
                 let c = 48 + 20 * (sin(Double(i) / 18) + 1) / 2 + (i > 200 && i < 215 ? 25 : 0)
-                hist.append(#"{"ts":\#(ts),"rx_bps":\#(200000 + i * 900),"tx_bps":\#(40000 + i * 200),"rx_b":0,"tx_b":0,"cpu_t":\#(c),"gpu_t":\#(c - 6)}"#)
+                // Battery: on the charger, unplugged for an evening (i 150..<200), then charging again.
+                let unplugged = i >= 150 && i < 200
+                let bat = i < 150 ? 100 : (unplugged ? 100 - (i - 150) : min(100, 50 + (i - 200)))
+                let charging = !unplugged && bat < 100
+                let dbm = -48 - 6 * (sin(Double(i) / 11) + 1) - (i > 230 && i < 240 ? 18 : 0)
+                hist.append(#"{"ts":\#(ts),"ts_start":\#(ts - 240),"rx_bps":\#(200000 + i * 900),"tx_bps":\#(40000 + i * 200),"rx_b":0,"tx_b":0,"cpu_t":\#(c),"gpu_t":\#(c - 6),"wifi_dbm":\#(Int(dbm)),"inet_ok":20,"inet_fail":0,"bat":\#(bat),"ac":\#(!unplugged),"chg":\#(charging)}"#)
             }
         }
-        let monitor = #"{"daemon_running":\#(!mac),"started_at":\#(now - 86400),"updated_at":\#(now),"primary_iface":"wlan0","thermal":{"cpu":\#(thermal),"gpu":\#(thermal)},"net":{"primary":\#(net),"tailscale":\#(net)},"history":[\#(hist.joined(separator: ","))]}"#
+        let monitor = #"{"daemon_running":\#(!mac),"started_at":\#(now - 86400),"updated_at":\#(now),"primary_iface":"wlan0","thermal":{"cpu":\#(thermal),"gpu":\#(thermal)},"net":{"primary":\#(net),"tailscale":\#(net)},"history":[\#(hist.joined(separator: ","))]\#(mac ? "" : extras(now))}"#
         let services = mac
             ? #"[{"name":"SSH","kind":"TCP","port":22,"up":true,"latency_ms":1,"detail":"Listening"},{"name":"Tailscale","kind":"app","port":null,"up":true,"latency_ms":null,"detail":"connected"},{"name":"backup","kind":"launchd","port":null,"up":true,"latency_ms":null,"detail":"running"}]"#
             : #"[{"name":"SSH","kind":"TCP","port":22,"up":true,"latency_ms":0.4,"detail":"Listening"},{"name":"Docker","kind":"systemd","port":null,"up":true,"latency_ms":null,"detail":"active"},{"name":"Tailscale","kind":"systemd","port":null,"up":true,"latency_ms":null,"detail":"active"},{"name":"syncthing","kind":"systemd","port":null,"up":true,"latency_ms":null,"detail":"active"},{"name":"Jellyfin","kind":"HTTP","port":8096,"up":true,"latency_ms":4.2,"detail":"HTTP 200"},{"name":"Nextcloud","kind":"HTTP","port":8080,"up":false,"latency_ms":null,"detail":"Unreachable"}]"#
@@ -140,6 +145,14 @@ enum Demo {
         let cpu = #"[{"pid":2210,"name":"ffmpeg","service":"docker:jellyfin","cpu_pct":38.2,"mem_pct":4.1},{"pid":1402,"name":"jellyfin","service":"docker:jellyfin","cpu_pct":12.5,"mem_pct":6.3},{"pid":990,"name":"postgres","service":"docker:postgres","cpu_pct":6.1,"mem_pct":2.2}]"#
         let docker = mac ? "[]" : #"[{"name":"jellyfin","cpu_pct":"41.20%","mem_usage":"2.1GiB / 31GiB","net_io":"18.2GB / 1.1GB"},{"name":"postgres","cpu_pct":"1.04%","mem_usage":"412MiB / 31GiB","net_io":"88MB / 120MB"}]"#
         return #"{"monitor":\#(monitor),"services":\#(services),"active_sessions":\#(sessions),"login_history":\#(history),"failed_logins_24h":\#(mac ? 0 : 1),"gpu_procs":\#(gpu),"cpu_procs":\#(cpu),"docker_stats":\#(docker),"failed_units":[],"reboot_required":false,"checked_at":\#(now)}"#
+    }
+
+    /// Wi-Fi with one short outage, and a laptop battery, for the Linux demo host.
+    private static func extras(_ now: Double) -> String {
+        let out = now - 3 * 3600
+        let wifi = #"{"iface":"wlan0","ssid":"Home","signal_dbm":-52,"link_up":true,"internet_up":true,"last_check_ts":\#(now - 8),"last_ok_ts":\#(now - 8),"recording_since":\#(now - 86400),"worst_signal_24h":-71,"checks_ok_24h":5742,"checks_fail_24h":14,"outage_count_24h":1,"downtime_24h_sec":215,"longest_outage_sec":215,"outages":[{"start_ts":\#(out),"end_ts":\#(out + 215),"duration_sec":215,"kind":"internet","ssid":"Home"}]}"#
+        let battery = #"{"percent":100,"status":"Full","ac":true,"charging":false,"power_w":null,"health_pct":91.4,"cycles":212,"recording_since":\#(now - 86400),"min_24h":50,"min_24h_ts":\#(now - 88 * 300),"max_24h":100,"on_battery_24h_sec":15000}"#
+        return #","wifi":\#(wifi),"battery":\#(battery)"#
     }
 
     private static let usb = #"{"connected":[{"bus":"001","dev_num":"004","vendor_id":"046d","product_id":"c548","name":"USB Receiver","manufacturer":"Logitech","product":"USB Receiver","serial":"","speed":"USB 2.0 (480 Mbps)","device_class":"HID (Keyboard/Mouse)","is_hub":false,"port_path":"1-2"},{"bus":"002","dev_num":"002","vendor_id":"0781","product_id":"5583","name":"Ultra Fit","manufacturer":"SanDisk","product":"Ultra Fit","serial":"","speed":"USB 3.0 (5 Gbps)","device_class":"Mass Storage","is_hub":false,"port_path":"2-1"}],"events_24h":[],"checked_at":0}"#

@@ -4,6 +4,8 @@ Optional background monitor for Hostdeck Linux hosts (no sudo required).
 Tracks 24h rolling:
   - CPU & GPU temperatures, continuous >=90C streaks, episodes & top culprit service
   - Network RX/TX GB transferred, live & peak speeds with exact timestamps (primary + tailscale0)
+  - Wi-Fi signal, network name, and internet reachability, with every outage (start, end, cause)
+  - Battery percentage, charging state and power draw
   - 1-minute rolling history buckets for 24h charts
 
 State is persisted atomically to ~/.local/share/hostdeck-monitor/state.json.
@@ -15,8 +17,10 @@ import glob
 import json
 import os
 import signal
+import socket
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -26,6 +30,10 @@ SAMPLE_INTERVAL = 2.0
 SAVE_INTERVAL = 6.0
 WINDOW_SEC = 86400  # 24 hours
 TEMP_THRESHOLD = 90.0
+INET_CHECK_INTERVAL = 15.0      # seconds between internet reachability checks
+INET_FAILS_FOR_OUTAGE = 2       # consecutive failed checks before an outage is recorded
+INET_TARGETS = (("1.1.1.1", 443), ("8.8.8.8", 53), ("9.9.9.9", 443))
+SSID_REFRESH = 30.0             # seconds between `iw` calls for the network name
 
 _running = True
 
@@ -132,6 +140,215 @@ def top_gpu_service() -> str:
     return ""
 
 
+def wifi_iface() -> str:
+    """First wireless interface listed in /proc/net/wireless (or one under /sys with a wireless dir)."""
+    try:
+        with open("/proc/net/wireless", "r") as f:
+            for line in f.readlines()[2:]:
+                if ":" in line:
+                    return line.split(":", 1)[0].strip()
+    except Exception:
+        pass
+    for p in glob.glob("/sys/class/net/*/wireless"):
+        return p.split("/")[4]
+    return ""
+
+
+def read_wifi_signal(iface: str):
+    """Signal level in dBm from /proc/net/wireless, or None when not associated."""
+    try:
+        with open("/proc/net/wireless", "r") as f:
+            for line in f.readlines()[2:]:
+                if line.split(":", 1)[0].strip() == iface:
+                    level = float(line.split(":", 1)[1].split()[2].rstrip("."))
+                    if level > 0:  # some drivers report 0-255 instead of dBm
+                        level -= 256
+                    return level if -120 < level < 0 else None
+    except Exception:
+        pass
+    return None
+
+
+def read_link_up(iface: str) -> bool:
+    try:
+        with open(f"/sys/class/net/{iface}/operstate", "r") as f:
+            return f.read().strip() == "up"
+    except Exception:
+        return False
+
+
+def read_ssid(iface: str) -> str:
+    try:
+        r = subprocess.run(["iw", "dev", iface, "link"], capture_output=True, text=True, timeout=2)
+        for line in r.stdout.splitlines():
+            line = line.strip()
+            if line.startswith("SSID:"):
+                return line[5:].strip()
+    except Exception:
+        pass
+    return ""
+
+
+def _read(path: str):
+    try:
+        with open(path, "r") as f:
+            return f.read().strip()
+    except Exception:
+        return None
+
+
+def read_battery():
+    """{percent, status, ac, charging, power_w, health_pct, cycles} or None when there is no battery."""
+    bats = sorted(glob.glob("/sys/class/power_supply/BAT*"))
+    if not bats:
+        return None
+    b = bats[0]
+    try:
+        percent = int(_read(f"{b}/capacity"))
+    except Exception:
+        return None
+    status = _read(f"{b}/status") or "Unknown"
+
+    ac = None
+    for ps in glob.glob("/sys/class/power_supply/*"):
+        if _read(f"{ps}/type") == "Mains":
+            ac = (_read(f"{ps}/online") == "1") or bool(ac)
+
+    power_w = None
+    p_now = _read(f"{b}/power_now")
+    if p_now and p_now.lstrip("-").isdigit():
+        power_w = abs(int(p_now)) / 1e6
+    else:
+        i_now, v_now = _read(f"{b}/current_now"), _read(f"{b}/voltage_now")
+        if i_now and v_now and i_now.lstrip("-").isdigit() and v_now.isdigit():
+            power_w = abs(int(i_now)) * int(v_now) / 1e12
+
+    health = None
+    for full, design in (("energy_full", "energy_full_design"), ("charge_full", "charge_full_design")):
+        f, d = _read(f"{b}/{full}"), _read(f"{b}/{design}")
+        if f and d and f.isdigit() and d.isdigit() and int(d) > 0:
+            health = round(100.0 * int(f) / int(d), 1)
+            break
+
+    cycles = _read(f"{b}/cycle_count")
+    return {
+        "percent": percent,
+        "status": status,
+        "ac": ac if ac is not None else status in ("Charging", "Full", "Not charging"),
+        "charging": status == "Charging",
+        "power_w": round(power_w, 2) if power_w is not None else None,
+        "health_pct": health,
+        "cycles": int(cycles) if cycles and cycles.isdigit() else None,
+    }
+
+
+def internet_reachable() -> bool:
+    """True if a TCP connection to any well-known anycast address succeeds (no data is sent)."""
+    for host, port in INET_TARGETS:
+        try:
+            with socket.create_connection((host, port), timeout=3):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def empty_wifi():
+    return {
+        "iface": "",
+        "ssid": "",
+        "signal_dbm": None,
+        "link_up": False,
+        "internet_up": None,
+        "last_check_ts": None,
+        "last_ok_ts": None,
+        "fail_streak": 0,
+        "first_fail_ts": None,
+        "fail_saw_link_down": False,
+        "active_outage": None,   # {start_ts, kind, ssid}
+        "outages": [],           # [{start_ts, end_ts, duration_sec, kind, ssid}]
+    }
+
+
+class Connectivity(threading.Thread):
+    """Checks internet reachability every INET_CHECK_INTERVAL seconds off the sampling loop,
+    and records outages into state["wifi"] (guarded by the shared lock)."""
+
+    def __init__(self, state: dict, lock: threading.Lock):
+        super().__init__(daemon=True)
+        self.state, self.lock = state, lock
+        self.checks = []  # (ts, ok) since the sampling loop last drained them
+
+    def run(self):
+        last = 0.0
+        while _running:
+            now = time.time()
+            wait = INET_CHECK_INTERVAL - (now - last)
+            if wait > 0:
+                time.sleep(min(wait, 1.0))
+                continue
+            iface = wifi_iface()
+            link = read_link_up(iface) if iface else True
+            ok = internet_reachable()
+            now = time.time()
+            # A long gap means the host was asleep; don't stretch an outage across it.
+            slept = last > 0 and now - last > INET_CHECK_INTERVAL * 4
+            last = now
+            with self.lock:
+                self._record(now, ok, link, slept)
+                self.checks.append((now, ok))
+
+    def _record(self, now: float, ok: bool, link: bool, slept: bool):
+        w = self.state.setdefault("wifi", empty_wifi())
+        prev_check = w.get("last_check_ts")
+        w["last_check_ts"] = round(now)
+        if slept and w.get("active_outage"):
+            self._close(w, prev_check or now)
+        if slept:
+            w["fail_streak"], w["first_fail_ts"], w["fail_saw_link_down"] = 0, None, False
+
+        if ok:
+            w["internet_up"] = True
+            w["last_ok_ts"] = round(now)
+            if w.get("active_outage"):
+                self._close(w, now)
+            w["fail_streak"], w["first_fail_ts"], w["fail_saw_link_down"] = 0, None, False
+            return
+
+        w["fail_streak"] = w.get("fail_streak", 0) + 1
+        if w["fail_streak"] == 1:
+            w["first_fail_ts"] = round(now)
+        if not link:
+            w["fail_saw_link_down"] = True
+        if w["fail_streak"] >= INET_FAILS_FOR_OUTAGE:
+            w["internet_up"] = False
+            if not w.get("active_outage"):
+                w["active_outage"] = {
+                    "start_ts": w.get("first_fail_ts") or round(now),
+                    "kind": "wifi" if w.get("fail_saw_link_down") else "internet",
+                    "ssid": w.get("ssid", ""),
+                }
+            elif not link:
+                w["active_outage"]["kind"] = "wifi"
+
+    @staticmethod
+    def _close(w: dict, end: float):
+        a = w["active_outage"]
+        w["outages"].append({
+            "start_ts": a["start_ts"],
+            "end_ts": round(end),
+            "duration_sec": max(1, int(round(end) - a["start_ts"])),
+            "kind": a.get("kind", "internet"),
+            "ssid": a.get("ssid", ""),
+        })
+        w["active_outage"] = None
+
+    def drain(self):
+        with self.lock:
+            out, self.checks = self.checks, []
+        return out
+
+
 def empty_thermal():
     return {
         "current_temp": None,
@@ -169,7 +386,11 @@ def default_state():
             "gpu": empty_thermal(),
         },
         "net": {},
-        "buckets": [],  # [{ts, rx_b, tx_b, ts_rx_b, ts_tx_b, rx_peak, tx_peak, cpu_t, gpu_t}]
+        "wifi": empty_wifi(),
+        "battery": None,
+        # [{ts, rx_b, tx_b, ts_rx_b, ts_tx_b, rx_peak, tx_peak, cpu_t, gpu_t,
+        #   sig_sum, sig_n, sig_min, ssid, link_down, inet_ok, inet_fail, bat, ac, chg, bat_w_sum, bat_w_n}]
+        "buckets": [],
     }
 
 
@@ -179,6 +400,10 @@ def load_state() -> dict:
             with open(STATE_FILE, "r") as f:
                 data = json.load(f)
             if isinstance(data, dict) and data.get("version") == 1:
+                w = data.setdefault("wifi", empty_wifi())
+                for k, v in empty_wifi().items():
+                    w.setdefault(k, v)
+                data.setdefault("battery", None)
                 return data
         except Exception:
             pass
@@ -329,14 +554,86 @@ def dump_summary():
             continue
         cpu_vals = [c["cpu_t"] for c in chunk if c.get("cpu_t") is not None]
         gpu_vals = [c["gpu_t"] for c in chunk if c.get("gpu_t") is not None]
+        sig_n = sum(c.get("sig_n", 0) for c in chunk)
+        sig_mins = [c["sig_min"] for c in chunk if c.get("sig_min") is not None]
+        bat_vals = [c["bat"] for c in chunk if c.get("bat") is not None]
+        bat_w_n = sum(c.get("bat_w_n", 0) for c in chunk)
+        has_bat = bool(bat_vals)
+        has_inet = any("inet_ok" in c for c in chunk)
         history.append({
             "ts": chunk[-1]["ts"],
+            "ts_start": chunk[0]["ts"],
             "rx_bps": round(max(c.get("rx_peak", 0.0) for c in chunk), 1),
             "tx_bps": round(max(c.get("tx_peak", 0.0) for c in chunk), 1),
             "rx_b": sum(c.get("rx_b", 0) for c in chunk),
             "tx_b": sum(c.get("tx_b", 0) for c in chunk),
             "cpu_t": round(max(cpu_vals), 1) if cpu_vals else None,
             "gpu_t": round(max(gpu_vals), 1) if gpu_vals else None,
+            "wifi_dbm": round(sum(c.get("sig_sum", 0.0) for c in chunk) / sig_n, 1) if sig_n else None,
+            "wifi_min_dbm": min(sig_mins) if sig_mins else None,
+            "inet_ok": sum(c.get("inet_ok", 0) for c in chunk) if has_inet else None,
+            "inet_fail": sum(c.get("inet_fail", 0) for c in chunk) if has_inet else None,
+            "link_down": any(c.get("link_down") for c in chunk) if has_inet else None,
+            "bat": bat_vals[-1] if has_bat else None,
+            "ac": any(c.get("ac") for c in chunk) if has_bat else None,
+            "chg": any(c.get("chg") for c in chunk) if has_bat else None,
+            "bat_w": round(sum(c.get("bat_w_sum", 0.0) for c in chunk) / bat_w_n, 2) if bat_w_n else None,
+        })
+
+    # Wi-Fi / internet: outages in the window, including one still going on
+    w = state.get("wifi") or empty_wifi()
+    outages = [o for o in w.get("outages", []) if o.get("end_ts", 0) >= cutoff]
+    active = w.get("active_outage")
+    if active:
+        outages.append({
+            "start_ts": active["start_ts"],
+            "end_ts": round(now),
+            "duration_sec": max(1, int(now - active["start_ts"])),
+            "kind": active.get("kind", "internet"),
+            "ssid": active.get("ssid", ""),
+            "active": True,
+        })
+    for o in outages:  # clip to the window so totals are "within the last 24h"
+        if o["start_ts"] < cutoff:
+            o["start_ts"] = round(cutoff)
+            o["duration_sec"] = max(1, int(o["end_ts"] - o["start_ts"]))
+    longest_out = max(outages, key=lambda o: o["duration_sec"]) if outages else None
+    checks_ok = sum(b.get("inet_ok", 0) for b in buckets)
+    checks_fail = sum(b.get("inet_fail", 0) for b in buckets)
+    sig_mins_24h = [b["sig_min"] for b in buckets if b.get("sig_min") is not None]
+    first_wifi = next((b["ts"] for b in buckets if "inet_ok" in b or b.get("sig_n")), None)
+    wifi_out = {
+        "iface": w.get("iface", ""),
+        "ssid": w.get("ssid", ""),
+        "signal_dbm": w.get("signal_dbm"),
+        "link_up": bool(w.get("link_up")),
+        "internet_up": w.get("internet_up"),
+        "last_check_ts": w.get("last_check_ts"),
+        "last_ok_ts": w.get("last_ok_ts"),
+        "recording_since": first_wifi,
+        "worst_signal_24h": min(sig_mins_24h) if sig_mins_24h else None,
+        "checks_ok_24h": checks_ok,
+        "checks_fail_24h": checks_fail,
+        "outage_count_24h": len(outages),
+        "downtime_24h_sec": sum(o["duration_sec"] for o in outages),
+        "longest_outage_sec": longest_out["duration_sec"] if longest_out else 0,
+        "outages": sorted(outages, key=lambda o: o["start_ts"], reverse=True)[:30],
+    }
+
+    # Battery: live reading plus 24h range from the buckets
+    bat_out = None
+    live = read_battery() or state.get("battery")
+    if live:
+        bat_b = [b for b in buckets if b.get("bat") is not None]
+        on_batt_sec = sum(60 for b in bat_b if not b.get("ac"))
+        lo = min(bat_b, key=lambda b: b["bat"]) if bat_b else None
+        bat_out = dict(live)
+        bat_out.update({
+            "recording_since": bat_b[0]["ts"] if bat_b else None,
+            "min_24h": lo["bat"] if lo else None,
+            "min_24h_ts": lo["ts"] if lo else None,
+            "max_24h": max(b["bat"] for b in bat_b) if bat_b else None,
+            "on_battery_24h_sec": on_batt_sec,
         })
 
     out = {
@@ -353,6 +650,8 @@ def dump_summary():
             "tailscale": net_summary("tailscale0", ts_rx_24h, ts_tx_24h),
         },
         "history": history,
+        "wifi": wifi_out,
+        "battery": bat_out,
     }
     print(json.dumps(out, separators=(",", ":")))
 
@@ -365,6 +664,11 @@ def run_daemon():
     prev_net = read_net_dev()
     prev_ts = time.time()
     last_save = prev_ts
+    last_ssid = 0.0
+    ssid = state["wifi"].get("ssid", "")
+    lock = threading.Lock()
+    conn = Connectivity(state, lock)
+    conn.start()
 
     while _running:
         time.sleep(SAMPLE_INTERVAL)
@@ -469,13 +773,54 @@ def run_daemon():
                 "cpu_t": round(cpu_t, 1) if cpu_t is not None else None,
                 "gpu_t": round(gpu_t, 1) if gpu_t is not None else None,
             })
-        state["buckets"] = buckets
+        b = buckets[-1]
 
-        if now - last_save >= SAVE_INTERVAL:
-            save_state(state)
-            last_save = now
+        # 4. Wi-Fi signal, link and network name
+        w_iface = wifi_iface()
+        sig = read_wifi_signal(w_iface) if w_iface else None
+        link = read_link_up(w_iface) if w_iface else False
+        if w_iface and (now - last_ssid >= SSID_REFRESH or not link):
+            ssid = read_ssid(w_iface) if link else ""
+            last_ssid = now
+        if sig is not None:
+            b["sig_sum"] = round(b.get("sig_sum", 0.0) + sig, 1)
+            b["sig_n"] = b.get("sig_n", 0) + 1
+            b["sig_min"] = min(b.get("sig_min", sig), sig)
+        if ssid:
+            b["ssid"] = ssid
+        if w_iface and not link:
+            b["link_down"] = True
 
-    save_state(state)
+        # 5. Internet checks finished since the last sample (from the Connectivity thread)
+        checks = conn.drain()
+        b.setdefault("inet_ok", 0)
+        b.setdefault("inet_fail", 0)
+        for _, ok in checks:
+            b["inet_ok" if ok else "inet_fail"] += 1
+
+        # 6. Battery
+        bat = read_battery()
+        if bat:
+            b["bat"] = bat["percent"]
+            b["ac"] = bool(b.get("ac")) or bool(bat["ac"])
+            b["chg"] = bool(b.get("chg")) or bat["charging"]
+            if bat["power_w"] is not None:
+                b["bat_w_sum"] = round(b.get("bat_w_sum", 0.0) + bat["power_w"], 2)
+                b["bat_w_n"] = b.get("bat_w_n", 0) + 1
+
+        with lock:
+            state["buckets"] = buckets
+            w = state["wifi"]
+            w.update({"iface": w_iface, "ssid": ssid, "signal_dbm": sig, "link_up": link})
+            w["outages"] = [o for o in w.get("outages", []) if o.get("end_ts", 0) >= cutoff]
+            state["battery"] = bat
+
+            if now - last_save >= SAVE_INTERVAL:
+                save_state(state)
+                last_save = now
+
+    with lock:
+        save_state(state)
 
 
 def main():

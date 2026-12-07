@@ -52,6 +52,21 @@ def status(mac: bool) -> str:
     return "\n".join(lines + ["end=1"]) + "\n"
 
 
+def extras(now: float) -> dict:
+    """Wi-Fi with one short outage, and a laptop battery, for the Linux demo host."""
+    out = now - 3 * 3600
+    return {
+        "wifi": {"iface": "wlan0", "ssid": "Home", "signal_dbm": -52, "link_up": True, "internet_up": True,
+                 "last_check_ts": now - 8, "last_ok_ts": now - 8, "recording_since": now - 86400, "worst_signal_24h": -71,
+                 "checks_ok_24h": 5742, "checks_fail_24h": 14, "outage_count_24h": 1, "downtime_24h_sec": 215,
+                 "longest_outage_sec": 215,
+                 "outages": [{"start_ts": out, "end_ts": out + 215, "duration_sec": 215, "kind": "internet", "ssid": "Home"}]},
+        "battery": {"percent": 100, "status": "Full", "ac": True, "charging": False, "power_w": None, "health_pct": 91.4,
+                    "cycles": 212, "recording_since": now - 86400, "min_24h": 50, "min_24h_ts": now - 88 * 300, "max_24h": 100,
+                    "on_battery_24h_sec": 15000},
+    }
+
+
 def health(mac: bool) -> str:
     now = time.time()
     thermal = {"current_temp": None, "peak_24h": None, "peak_24h_ts": None, "current_streak_sec": 0,
@@ -61,8 +76,13 @@ def health(mac: bool) -> str:
     if not mac:
         for i in range(288):
             c = 48 + 20 * (math.sin(i / 18) + 1) / 2 + (25 if 200 < i < 215 else 0)
-            hist.append({"ts": now - (288 - i) * 300, "rx_bps": 0, "tx_bps": 0, "rx_b": 0, "tx_b": 0,
-                         "cpu_t": round(c, 1), "gpu_t": round(c - 6, 1)})
+            unplugged = 150 <= i < 200  # an evening on battery, then charging again
+            bat = 100 if i < 150 else (100 - (i - 150) if unplugged else min(100, 50 + (i - 200)))
+            ts = now - (288 - i) * 300
+            hist.append({"ts": ts, "ts_start": ts - 240, "rx_bps": 0, "tx_bps": 0, "rx_b": 0, "tx_b": 0,
+                         "cpu_t": round(c, 1), "gpu_t": round(c - 6, 1),
+                         "wifi_dbm": round(-48 - 6 * (math.sin(i / 11) + 1) - (18 if 230 < i < 240 else 0)),
+                         "inet_ok": 20, "inet_fail": 0, "bat": bat, "ac": not unplugged, "chg": not unplugged and bat < 100})
     up = lambda n, kind, detail, port=None, ms=None, ok=True: {  # noqa: E731
         "name": n, "kind": kind, "port": port, "up": ok, "latency_ms": ms, "detail": detail}
     services = ([up("SSH", "TCP", "Listening", 22, 1), up("Tailscale", "app", "connected"), up("backup", "launchd", "running")]
@@ -75,7 +95,8 @@ def health(mac: bool) -> str:
         "end_ts": None if active else now - ago + 1800, "duration_sec": ago if active else 1800, "active": active, "detail": detail}
     data = {
         "monitor": {"daemon_running": not mac, "started_at": now - 86400, "updated_at": now, "primary_iface": "wlan0",
-                    "thermal": {"cpu": thermal, "gpu": thermal}, "net": {}, "history": hist},
+                    "thermal": {"cpu": thermal, "gpu": thermal}, "net": {}, "history": hist,
+                    **({} if mac else extras(now))},
         "services": services,
         "active_sessions": [sess("Desktop (macOS)" if mac else "Desktop (Wayland)", "local", "On this computer", 15000),
                             sess("SSH", "100.101.102.104", "laptop", 600)],

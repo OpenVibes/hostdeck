@@ -30,13 +30,16 @@ struct MonitorDump: Codable, Equatable {
     var thermal: ThermalBundle
     var net: NetBundle
     var history: [HistoryPoint]
+    /// Present when the host runs a monitor version that records Wi-Fi and battery.
+    var wifi: WifiSummary?
+    var battery: BatterySummary?
 
     enum CodingKeys: String, CodingKey {
         case daemonRunning = "daemon_running"
         case startedAt = "started_at"
         case updatedAt = "updated_at"
         case primaryIface = "primary_iface"
-        case thermal, net, history
+        case thermal, net, history, wifi, battery
     }
 
     static let empty = MonitorDump(
@@ -154,9 +157,23 @@ struct HistoryPoint: Codable, Identifiable, Equatable {
     var txB: Double
     var cpuT: Double?
     var gpuT: Double?
+    var tsStart: Double?
+    var wifiDbm: Double?
+    var wifiMinDbm: Double?
+    var inetOk: Int?
+    var inetFail: Int?
+    var linkDown: Bool?
+    var bat: Int?
+    var ac: Bool?
+    var chg: Bool?
+    var batW: Double?
 
     var id: Double { ts }
     var date: Date { Date(timeIntervalSince1970: ts) }
+    /// Start of the time span this point summarises (points are downsampled minute buckets).
+    var startDate: Date { Date(timeIntervalSince1970: tsStart ?? ts) }
+    /// End of the span: the last bucket's minute runs a further 60 s.
+    var endDate: Date { Date(timeIntervalSince1970: ts + 60) }
 
     enum CodingKeys: String, CodingKey {
         case ts
@@ -166,6 +183,97 @@ struct HistoryPoint: Codable, Identifiable, Equatable {
         case txB = "tx_b"
         case cpuT = "cpu_t"
         case gpuT = "gpu_t"
+        case tsStart = "ts_start"
+        case wifiDbm = "wifi_dbm"
+        case wifiMinDbm = "wifi_min_dbm"
+        case inetOk = "inet_ok"
+        case inetFail = "inet_fail"
+        case linkDown = "link_down"
+        case bat, ac, chg
+        case batW = "bat_w"
+    }
+}
+
+// MARK: - Wi-Fi, Internet and Battery History
+
+struct WifiOutage: Codable, Identifiable, Equatable {
+    var startTs: Double
+    var endTs: Double
+    var durationSec: Int
+    /// "internet": Wi-Fi connected but nothing reachable; "wifi": Wi-Fi itself dropped.
+    var kind: String
+    var ssid: String
+    var active: Bool?
+
+    var id: Double { startTs }
+    var startDate: Date { Date(timeIntervalSince1970: startTs) }
+    var endDate: Date { Date(timeIntervalSince1970: endTs) }
+
+    enum CodingKeys: String, CodingKey {
+        case startTs = "start_ts"
+        case endTs = "end_ts"
+        case durationSec = "duration_sec"
+        case kind, ssid, active
+    }
+}
+
+struct WifiSummary: Codable, Equatable {
+    var iface: String
+    var ssid: String
+    var signalDbm: Double?
+    var linkUp: Bool
+    var internetUp: Bool?
+    var lastCheckTs: Double?
+    var lastOkTs: Double?
+    var recordingSince: Double?
+    var worstSignal24h: Double?
+    var checksOk24h: Int
+    var checksFail24h: Int
+    var outageCount24h: Int
+    var downtime24hSec: Int
+    var longestOutageSec: Int
+    var outages: [WifiOutage]
+
+    enum CodingKeys: String, CodingKey {
+        case iface, ssid, outages
+        case signalDbm = "signal_dbm"
+        case linkUp = "link_up"
+        case internetUp = "internet_up"
+        case lastCheckTs = "last_check_ts"
+        case lastOkTs = "last_ok_ts"
+        case recordingSince = "recording_since"
+        case worstSignal24h = "worst_signal_24h"
+        case checksOk24h = "checks_ok_24h"
+        case checksFail24h = "checks_fail_24h"
+        case outageCount24h = "outage_count_24h"
+        case downtime24hSec = "downtime_24h_sec"
+        case longestOutageSec = "longest_outage_sec"
+    }
+}
+
+struct BatterySummary: Codable, Equatable {
+    var percent: Int
+    var status: String
+    var ac: Bool
+    var charging: Bool
+    var powerW: Double?
+    var healthPct: Double?
+    var cycles: Int?
+    var recordingSince: Double?
+    var min24h: Int?
+    var min24hTs: Double?
+    var max24h: Int?
+    var onBattery24hSec: Int
+
+    enum CodingKeys: String, CodingKey {
+        case percent, status, ac, charging, cycles
+        case powerW = "power_w"
+        case healthPct = "health_pct"
+        case recordingSince = "recording_since"
+        case min24h = "min_24h"
+        case min24hTs = "min_24h_ts"
+        case max24h = "max_24h"
+        case onBattery24hSec = "on_battery_24h_sec"
     }
 }
 

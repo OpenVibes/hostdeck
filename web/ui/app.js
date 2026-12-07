@@ -291,6 +291,53 @@ function chart(history) {
     <div class="muted small">Last 24 hours · <span style="color:var(--cyan)">CPU</span> · <span style="color:var(--lime)">GPU</span> · dashed line is 90°C</div>`;
 }
 
+// Small line chart over the monitor's 24-hour history, with optional shaded spans.
+function spark(history, key, lo, hi, color, spans = [], label = "") {
+  const pts = history.filter((p) => p[key] != null);
+  if (pts.length < 2) return "";
+  const t0 = history[0].ts_start ?? history[0].ts, t1 = Math.max(Date.now() / 1000, t0 + 60), W = 800, H = 120;
+  const x = (t) => ((t - t0) / (t1 - t0)) * W, y = (v) => H - ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * H;
+  const path = pts.map((p, i) => `${i ? "L" : "M"}${x(p.ts).toFixed(1)},${y(p[key]).toFixed(1)}`).join("");
+  const rects = spans.map(([a, b, c]) => `<rect x="${x(a).toFixed(1)}" y="0" width="${Math.max(2, x(b) - x(a)).toFixed(1)}" height="${H}" fill="${c}"/>`).join("");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="${esc(label)}">${rects}
+    <path d="${path}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function wifiCard(m) {
+  const w = m.wifi;
+  if (!w) return `<div class="card" style="grid-column:1/-1"><h3>Wi-Fi and internet</h3><div class="muted small">This host's monitor is an older version that doesn't record Wi-Fi. Run helpers/linux/install-monitor.sh on it again.</div></div>`;
+  const q = w.signal_dbm == null ? "no signal" : w.signal_dbm >= -55 ? "excellent" : w.signal_dbm >= -67 ? "good" : w.signal_dbm >= -75 ? "fair" : "weak";
+  const checks = w.checks_ok_24h + w.checks_fail_24h;
+  const live = w.outages.find((o) => o.active);
+  const spans = w.outages.map((o) => [o.start_ts, Math.max(o.end_ts, o.start_ts + 240), o.kind === "wifi" ? "#ffbe5c44" : "#ff6b6b44"]);
+  const rows = [
+    ["Wi-Fi", w.link_up ? `${esc(w.ssid || "Connected")}${w.signal_dbm != null ? ` · ${Math.round(w.signal_dbm)} dBm, ${q}` : ""}` : `<span class="pill bad">Disconnected</span>`],
+    ["Internet", w.internet_up == null ? "Checking…" : w.internet_up ? `<span class="pill ok">Online</span>` : `<span class="pill bad">Offline${live ? ` since ${when(live.start_ts)}` : ""}</span>`],
+    ["Outages in 24 h", w.outage_count_24h ? `${w.outage_count_24h} · down ${dur(w.downtime_24h_sec)} · longest ${dur(w.longest_outage_sec)}` : "None"],
+    ["Reachable", checks ? `${(100 * w.checks_ok_24h / checks).toFixed(1)}% of ${checks} checks` : "—"],
+  ];
+  return `<div class="card" style="grid-column:1/-1"><h3>Wi-Fi and internet</h3><table>${rows.map(([k, v]) => `<tr><td class="muted">${k}</td><td>${v}</td></tr>`).join("")}</table>
+    ${spark(m.history, "wifi_dbm", -95, -25, "#5ce1ff", spans, "Wi-Fi signal, 24 hours")}
+    <div class="muted small">Last 24 hours · <span style="color:var(--cyan)">signal</span> · <span style="color:var(--red)">no internet</span> · <span style="color:var(--amber)">Wi-Fi dropped</span></div>
+    ${w.outages.length ? `<table style="margin-top:10px"><tr><th>When</th><th class="r">Length</th><th>What happened</th><th>Network</th></tr>${w.outages.map((o) =>
+      `<tr><td>${when(o.start_ts)}</td><td class="r">${o.active ? "now, " : ""}${dur(o.duration_sec)}</td><td>${o.kind === "wifi" ? "Wi-Fi dropped" : "Wi-Fi up, no internet"}</td><td class="muted">${esc(o.ssid || "—")}</td></tr>`).join("")}</table>` : ""}</div>`;
+}
+
+function batteryCard(m) {
+  const b = m.battery;
+  const state = b.charging ? "charging" : b.ac ? (b.status === "Full" ? "full, plugged in" : "plugged in, not charging") : "on battery";
+  const spans = m.history.filter((p) => p.ac).map((p) => [p.ts_start ?? p.ts, p.ts + 60, p.chg ? "#b8ff5c38" : "#b8ff5c16"]);
+  const rows = [
+    ["Charge", `${b.percent}% · ${state}`],
+    [b.charging ? "Charging rate" : "Power draw", b.power_w != null ? `${b.power_w.toFixed(1)} W` : "—"],
+    ["Health", [b.health_pct != null ? `${Math.round(b.health_pct)}% of design capacity` : "", b.cycles != null ? `${b.cycles} cycles` : ""].filter(Boolean).join(" · ") || "—"],
+    ["24 h range", b.min_24h != null ? `${b.min_24h}–${b.max_24h}%${b.on_battery_24h_sec ? ` · on battery ${dur(b.on_battery_24h_sec)}` : " · plugged in the whole time"}` : "—"],
+  ];
+  return `<div class="card"><h3>Battery</h3><table>${rows.map(([k, v]) => `<tr><td class="muted">${k}</td><td>${esc(v)}</td></tr>`).join("")}</table>
+    ${spark(m.history, "bat", 0, 100, "#b8ff5c", spans, "Battery charge, 24 hours")}
+    <div class="muted small">Last 24 hours · <span style="color:var(--lime)">charge</span> · shaded while plugged in</div></div>`;
+}
+
 function viewCards() {
   const d = S.views[S.tab];
   if (!d) return [{ key: "load", html: `<div class="card"><div class="muted">${S.viewLoading ? "Loading…" : ""}</div></div>` }];
@@ -302,6 +349,7 @@ function viewCards() {
     if (d.reboot_required) alerts.push(`<span class="pill">Restart required for updates</span>`);
     if (alerts.length) out.push({ key: "alerts", html: `<div class="btns">${alerts.join("")}</div>` });
     if (d.monitor?.daemon_running) out.push({ key: "thermal", html: `<div class="card"><h3>Temperatures</h3>${chart(d.monitor.history)}</div>` });
+    if (d.monitor?.daemon_running && d.monitor.battery) out.push({ key: "battery", html: batteryCard(d.monitor) });
     const up = d.services.filter((x) => x.up).length;
     out.push({ key: "checks", html: `<div class="card"><h3>Services and checks · ${up} of ${d.services.length} up</h3><div class="checks">${d.services.map((x) =>
       `<div class="check ${x.up ? "" : "down"}"><b><span class="dot ${x.up ? "up" : "down"}"></span>${esc(x.name)}${x.port ? `<small>:${x.port}</small>` : ""}</b><small>${esc(x.detail)}${x.latency_ms != null ? ` · ${Math.round(x.latency_ms)} ms` : ""}</small></div>`).join("")}</div></div>` });
@@ -317,6 +365,7 @@ function viewCards() {
       `<tr><td>${esc(c.name)}</td><td class="r">${esc(c.cpu_pct)}</td><td class="r">${esc(c.mem_usage)}</td><td class="r">${esc(c.net_io)}</td></tr>`).join("")}</table></div>` });
   } else if (S.tab === "network") {
     const n = d.snmp;
+    if (d.monitor?.daemon_running) out.push({ key: "wifi", html: wifiCard(d.monitor) });
     out.push({ key: "snmp", html: `<div class="card"><h3>Since boot</h3><table>
       <tr><td class="muted">TCP segments in / out</td><td class="r">${n.tcp_in.toLocaleString()} / ${n.tcp_out.toLocaleString()}</td></tr>
       <tr><td class="muted">TCP retransmits</td><td class="r">${n.tcp_retrans.toLocaleString()} (${n.tcp_out ? ((n.tcp_retrans / n.tcp_out) * 100).toFixed(2) : 0}%)</td></tr>
