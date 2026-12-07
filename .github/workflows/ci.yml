@@ -25,7 +25,7 @@ jobs:
       - name: Shell syntax
         run: for f in agent/*/control.sh helpers/linux/*.sh helpers/linux/hostdeck-desktop-login; do bash -n "$f"; done
       - name: Python syntax
-        run: python -m py_compile web/*.py agent/linux/*.py helpers/linux/*.py macos/*.py
+        run: python -m py_compile web/*.py agent/linux/*.py helpers/linux/*.py macos/*.py mobile/tool/*.py
       - name: JavaScript syntax
         run: for f in web/ui/app.js site/main.js agent/macos/*.js; do node --check "$f"; done
       - name: Linux agent answers hd status
@@ -47,3 +47,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cd macos && python3 gen-agent.py && swift build -c release
+
+  mobile:
+    name: Mobile app (iOS & Android) tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: cd mobile && python3 tool/gen-agent.py && flutter pub get && flutter analyze && flutter test

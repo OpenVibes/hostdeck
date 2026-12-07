@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hostdeck: control every machine you can SSH into</title>
-  <meta name="description" content="Hostdeck is a remote control for your Linux boxes and Macs over SSH: sound, display, lock, media, containers, services, live stats and health. A native Mac app and a web client for Linux and Windows. Nothing to install on the hosts.">
+  <meta name="description" content="Hostdeck is a remote control for your Linux boxes and Macs over SSH: sound, display, lock, media, containers, services, live stats and health. Native Mac, Android and iOS apps plus a web client for Linux and Windows. Nothing to install on the hosts.">
   <meta name="theme-color" content="#0a0b0f">
   <meta property="og:title" content="Hostdeck">
   <meta property="og:description" content="One deck for every machine you can SSH into. Mac app and web client, nothing to install on the hosts.">
@@ -36,10 +36,10 @@
         Control your <span class="swap" id="swap" aria-live="polite">Linux box</span><br>
         from one deck.
       </h1>
-      <p class="lede reveal">Sound, screen, lock, media, containers, services and live health for every machine you can <code>ssh</code> into. A native Mac app and a web client for Linux and Windows. Nothing to install on the hosts.</p>
+      <p class="lede reveal">Sound, screen, lock, media, containers, services and live health for every machine you can <code>ssh</code> into. Native apps for Mac, Android and iOS, plus a web client for Linux and Windows. Nothing to install on the hosts.</p>
       <div class="ctas reveal">
-        <a class="btn primary magnet" href="https://github.com/OpenVibes/hostdeck/releases/latest">Download for Mac</a>
-        <a class="btn magnet" href="#start">Run the web client</a>
+        <a class="btn primary magnet" href="https://github.com/OpenVibes/hostdeck/releases/latest">Download Mac &amp; Android</a>
+        <a class="btn magnet" href="#start">Get started</a>
       </div>
       <figure class="shot reveal tilt" id="hero-shot">
         <img src="assets/mac-control.jpg" width="1600" height="1146" alt="Hostdeck's Control tab for a Linux desktop: stats, sound, media, power, Docker containers and services">
@@ -50,7 +50,7 @@
       <div class="stat reveal"><b data-count="0">0</b><span>things installed on your hosts</span></div>
       <div class="stat reveal"><b>1</b><span>SSH connection per host, reused</span></div>
       <div class="stat reveal"><b data-count="17">17</b><span>controls, shown only where they work</span></div>
-      <div class="stat reveal"><b>3</b><span>client OSes: macOS, Linux, Windows</span></div>
+      <div class="stat reveal"><b>5</b><span>client platforms: Mac, iOS, Android, Linux, Windows</span></div>
     </section>
 
     <div class="marquee" aria-label="Works with">
@@ -63,10 +63,10 @@
     <section class="directions" aria-labelledby="dir-title">
       <h2 id="dir-title" class="reveal">Any way SSH goes.</h2>
       <div class="dir-grid">
-        <div class="dir reveal"><span class="os">Mac</span><i></i><span class="os">Linux</span><small>Mac app or web client</small></div>
+        <div class="dir reveal"><span class="os">Mac</span><i></i><span class="os">Linux / Mac</span><small>Mac app or web client</small></div>
         <div class="dir reveal"><span class="os">Linux</span><i></i><span class="os">Mac</span><small>web client</small></div>
         <div class="dir reveal"><span class="os">Windows</span><i></i><span class="os">Linux / Mac</span><small>web client, built-in OpenSSH</small></div>
-        <div class="dir reveal"><span class="os">Mac</span><i></i><span class="os">Mac</span><small>Mac app or web client</small></div>
+        <div class="dir reveal"><span class="os">Android / iOS</span><i></i><span class="os">Linux / Mac</span><small>APK or iOS app over SSH</small></div>
         <div class="dir reveal"><span class="os">One deck</span><i></i><span class="os">Ten hosts</span><small>switch with one click</small></div>
         <div class="dir reveal"><span class="os">This computer</span><i></i><span class="os">itself</span><small>host <code>local</code>, no SSH</small></div>
       </div>
@@ -157,6 +157,13 @@ end=1</code></pre>
           <pre><code>git clone https://github.com/OpenVibes/hostdeck.git
 cd hostdeck/macos && ./build.sh</code></pre>
           <a class="btn primary magnet" href="https://github.com/OpenVibes/hostdeck/releases/latest">Download the DMG</a>
+        </div>
+        <div class="pane reveal">
+          <h3>Android &amp; iOS</h3>
+          <p>Download the signed Android APK from Releases, or build the iOS app from <code>mobile/</code> with Xcode. Keys stay in Android Keystore / iOS Keychain.</p>
+          <pre><code>git clone https://github.com/OpenVibes/hostdeck.git
+cd hostdeck/mobile &amp;&amp; ./build.sh ios</code></pre>
+          <a class="btn primary magnet" href="https://github.com/OpenVibes/hostdeck/releases/latest">Download the APK</a>
         </div>
         <div class="pane reveal">
           <h3>Web client</h3>

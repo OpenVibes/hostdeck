@@ -3,7 +3,7 @@
 # Command Line Tools); the icon step needs Pillow and only runs if AppIcon.icns is missing.
 set -e
 cd "$(dirname "$0")"
-VERSION=0.1.0
+VERSION=0.2.0
 APP="dist/Hostdeck.app"
 
 python3 gen-agent.py
@@ -30,7 +30,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleVersion</key><string>2</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHighResolutionCapable</key><true/>

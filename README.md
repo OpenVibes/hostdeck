@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>One deck for every machine you can SSH into.</b><br>
-  Control and watch your Linux boxes and Macs from a native Mac app or a browser tab.<br>
+  Control and watch your Linux boxes and Macs from a native Mac, Android or iOS app, or a browser tab.<br>
   Nothing to install on the hosts. No cloud, no account, no open ports.
 </p>
 
@@ -31,9 +31,11 @@ It works in every direction SSH does:
 | You're on | You control | Use |
 |---|---|---|
 | macOS | Linux, macOS | the Mac app, or the web client |
+| Android | Linux, macOS | the Android app (`Hostdeck-<version>.apk`) |
+| iOS / iPadOS | Linux, macOS | the iOS app (built from `mobile/` with Xcode) |
 | Linux | Linux, macOS | the web client |
 | Windows | Linux, macOS | the web client (with Windows' built-in OpenSSH) |
-| any of them | the computer you're on | add the host `local`, no SSH involved |
+| Mac, Linux | the computer you're on | add the host `local`, no SSH involved |
 
 ## Features
 
@@ -103,7 +105,20 @@ cd hostdeck/macos && ./build.sh     # writes dist/Hostdeck.app and dist/Hostdeck
 
 Click **Add Host**, pick an entry from your SSH config (or *This computer*), press **Test connection**, and save.
 
-### 2b. Web client (Linux, Windows, macOS)
+### 2b. Android & iOS app
+
+- **Android:** download `Hostdeck-<version>.apk` from [Releases](https://github.com/OpenVibes/hostdeck/releases/latest) and install it on your phone or tablet.
+- **iOS:** build and install from source on a Mac with Flutter and Xcode:
+
+  ```bash
+  git clone https://github.com/OpenVibes/hostdeck.git
+  cd hostdeck/mobile && ./build.sh ios
+  # or open mobile/ios/Runner.xcworkspace in Xcode, pick your Team under Signing & Capabilities, and run on your iPhone
+  ```
+
+On first launch, the mobile app generates an **Ed25519 SSH key** in your device's secure storage (Android Keystore / iOS Keychain), or lets you paste an existing OpenSSH private key. Copy the public key into `~/.ssh/authorized_keys` on each host, tap **Add SSH host**, enter `user@address` (such as a LAN or Tailscale IP), tap **Test**, and save.
+
+### 2c. Web client (Linux, Windows, macOS)
 
 Needs Python 3.9 or later and an OpenSSH client. No packages to install.
 
@@ -143,7 +158,7 @@ The Mac app and the web client share one hosts file, so hosts you add in one sho
 ## How it works
 
 ```
-  Hostdeck (Mac app or web client)
+  Hostdeck (Mac, Android, iOS or web client)
         │   ssh <host> bash -s
         │   ┌──────────────────────────────┐
         └──▶│ agent/<os>/control.sh        │   piped over stdin, never written to disk
@@ -223,12 +238,13 @@ If you want to reach your machines away from home, put them on a private network
 agent/linux/     control.sh, health.py, network.py, usb.py   (piped to Linux hosts)
 agent/macos/     control.sh, health.js, usb.js               (piped to Mac hosts)
 macos/           the SwiftUI Mac app (Swift package, no Xcode project) and build.sh
+mobile/          the Flutter iOS and Android app (pure-Dart SSH2) and build.sh
 web/             hostdeck.py (stdlib Python server) and ui/ (vanilla JS, no build step)
 helpers/linux/   the optional monitor and login helpers
 site/            the website, deployed to GitHub Pages
 ```
 
-The Mac app embeds the agent scripts at build time (`macos/gen-agent.py` writes `AgentFiles.swift`); the web client reads them from `agent/`.
+The Mac and mobile apps embed the agent scripts at build time (`macos/gen-agent.py` writes `AgentFiles.swift`; `mobile/tool/gen-agent.py` writes `lib/agent_files.dart`); the web client reads them from `agent/`.
 
 ### Adding an OS
 
