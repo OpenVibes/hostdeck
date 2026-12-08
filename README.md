@@ -31,8 +31,8 @@ It works in every direction SSH does:
 | You're on | You control | Use |
 |---|---|---|
 | macOS | Linux, macOS | the Mac app, or the web client |
-| Android | Linux, macOS | the Android app (`Hostdeck-<version>.apk`) |
-| iOS / iPadOS | Linux, macOS | the iOS app (built from `mobile/` with Xcode) |
+| Android | Linux, macOS | the native Kotlin Android app (`Hostdeck-<version>.apk`) |
+| iOS / iPadOS | Linux, macOS | the native SwiftUI iOS app (`ios/Hostdeck.xcodeproj`) |
 | Linux | Linux, macOS | the web client |
 | Windows | Linux, macOS | the web client (with Windows' built-in OpenSSH) |
 | Mac, Linux | the computer you're on | add the host `local`, no SSH involved |
@@ -105,18 +105,18 @@ cd hostdeck/macos && ./build.sh     # writes dist/Hostdeck.app and dist/Hostdeck
 
 Click **Add Host**, pick an entry from your SSH config (or *This computer*), press **Test connection**, and save.
 
-### 2b. Android & iOS app
+### 2b. Android & iOS apps
 
-- **Android:** download `Hostdeck-<version>.apk` from [Releases](https://github.com/OpenVibes/hostdeck/releases/latest) and install it on your phone or tablet.
-- **iOS:** build and install from source on a Mac with Flutter and Xcode:
+- **Android (Kotlin + Jetpack Compose):** download `Hostdeck-<version>.apk` from [Releases](https://github.com/OpenVibes/hostdeck/releases/latest) and install it, or build from source (`cd hostdeck/android && ./build.sh release`).
+- **iOS / iPadOS (Swift + SwiftUI):** build and install from source on a Mac with Xcode (zero external dependencies):
 
   ```bash
   git clone https://github.com/OpenVibes/hostdeck.git
-  cd hostdeck/mobile && ./build.sh ios
-  # or open mobile/ios/Runner.xcworkspace in Xcode, pick your Team under Signing & Capabilities, and run on your iPhone
+  cd hostdeck/ios && ./build.sh ios
+  # or open ios/Hostdeck.xcodeproj in Xcode, pick your Team under Signing & Capabilities, and run on your iPhone or iPad
   ```
 
-On first launch, the mobile app generates an **Ed25519 SSH key** in your device's secure storage (Android Keystore / iOS Keychain), or lets you paste an existing OpenSSH private key. Copy the public key into `~/.ssh/authorized_keys` on each host, tap **Add SSH host**, enter `user@address` (such as a LAN or Tailscale IP), tap **Test**, and save.
+On first launch, both apps generate an **Ed25519 SSH key** in your device's secure storage (Android Keystore / iOS Keychain), or let you paste an existing OpenSSH private key. Copy the public key into `~/.ssh/authorized_keys` on each host, tap **Add SSH host**, enter `user@address` (such as a LAN or Tailscale IP), tap **Test**, and save.
 
 ### 2c. Web client (Linux, Windows, macOS)
 
@@ -237,14 +237,15 @@ If you want to reach your machines away from home, put them on a private network
 ```
 agent/linux/     control.sh, health.py, network.py, usb.py   (piped to Linux hosts)
 agent/macos/     control.sh, health.js, usb.js               (piped to Mac hosts)
+android/         the Kotlin + Jetpack Compose Android app and build.sh
+ios/             the Swift + SwiftUI iOS and iPadOS app (Hostdeck.xcodeproj, pure-Swift SSH2) and build.sh
 macos/           the SwiftUI Mac app (Swift package, no Xcode project) and build.sh
-mobile/          the Flutter iOS and Android app (pure-Dart SSH2) and build.sh
 web/             hostdeck.py (stdlib Python server) and ui/ (vanilla JS, no build step)
 helpers/linux/   the optional monitor and login helpers
 site/            the website, deployed to GitHub Pages
 ```
 
-The Mac and mobile apps embed the agent scripts at build time (`macos/gen-agent.py` writes `AgentFiles.swift`; `mobile/tool/gen-agent.py` writes `lib/agent_files.dart`); the web client reads them from `agent/`.
+The native apps embed the agent scripts at build time (`macos/gen-agent.py` and `ios/gen-agent.py` write `AgentFiles.swift`; `android/` syncs `agent/` into its assets via Gradle); the web client reads them from `agent/`.
 
 ### Adding an OS
 

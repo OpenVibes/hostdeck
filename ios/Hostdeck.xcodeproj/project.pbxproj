@@ -1,0 +1,330 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000012B00000100000001 /* AgentFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000012B00000100000001 /* AgentFiles.swift */; };
+		A10000022B00000100000001 /* Demo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000022B00000100000001 /* Demo.swift */; };
+		A10000032B00000100000001 /* Hosts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000032B00000100000001 /* Hosts.swift */; };
+		A10000042B00000100000001 /* MonitoringModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000042B00000100000001 /* MonitoringModels.swift */; };
+		A10000052B00000100000001 /* SSHClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000052B00000100000001 /* SSHClient.swift */; };
+		A10000062B00000100000001 /* SSHKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000062B00000100000001 /* SSHKeys.swift */; };
+		A10000072B00000100000001 /* SSHWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000072B00000100000001 /* SSHWire.swift */; };
+		A10000082B00000100000001 /* StatusParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000082B00000100000001 /* StatusParser.swift */; };
+		A10000092B00000100000001 /* ControlTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000092B00000100000001 /* ControlTabView.swift */; };
+		A100000A2B00000100000001 /* DeckModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000A2B00000100000001 /* DeckModel.swift */; };
+		A100000B2B00000100000001 /* HealthTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000B2B00000100000001 /* HealthTabView.swift */; };
+		A100000C2B00000100000001 /* HostdeckApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000C2B00000100000001 /* HostdeckApp.swift */; };
+		A100000D2B00000100000001 /* NetworkTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000D2B00000100000001 /* NetworkTabView.swift */; };
+		A100000E2B00000100000001 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000E2B00000100000001 /* RootView.swift */; };
+		A100000F2B00000100000001 /* Sheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000F2B00000100000001 /* Sheets.swift */; };
+		A10000102B00000100000001 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000102B00000100000001 /* Theme.swift */; };
+		A10000112B00000100000001 /* USBTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000112B00000100000001 /* USBTabView.swift */; };
+		A10000122B00000100000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000122B00000100000001 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A20000012B00000100000001 /* AgentFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentFiles.swift; sourceTree = "<group>"; };
+		A20000022B00000100000001 /* Demo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Demo.swift; sourceTree = "<group>"; };
+		A20000032B00000100000001 /* Hosts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hosts.swift; sourceTree = "<group>"; };
+		A20000042B00000100000001 /* MonitoringModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitoringModels.swift; sourceTree = "<group>"; };
+		A20000052B00000100000001 /* SSHClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHClient.swift; sourceTree = "<group>"; };
+		A20000062B00000100000001 /* SSHKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHKeys.swift; sourceTree = "<group>"; };
+		A20000072B00000100000001 /* SSHWire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHWire.swift; sourceTree = "<group>"; };
+		A20000082B00000100000001 /* StatusParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusParser.swift; sourceTree = "<group>"; };
+		A20000092B00000100000001 /* ControlTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlTabView.swift; sourceTree = "<group>"; };
+		A200000A2B00000100000001 /* DeckModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckModel.swift; sourceTree = "<group>"; };
+		A200000B2B00000100000001 /* HealthTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthTabView.swift; sourceTree = "<group>"; };
+		A200000C2B00000100000001 /* HostdeckApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostdeckApp.swift; sourceTree = "<group>"; };
+		A200000D2B00000100000001 /* NetworkTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkTabView.swift; sourceTree = "<group>"; };
+		A200000E2B00000100000001 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		A200000F2B00000100000001 /* Sheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sheets.swift; sourceTree = "<group>"; };
+		A20000102B00000100000001 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A20000112B00000100000001 /* USBTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = USBTabView.swift; sourceTree = "<group>"; };
+		A20000122B00000100000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A20000132B00000100000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A20000142B00000100000001 /* Hostdeck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Hostdeck.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A30000012B00000100000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A40000012B00000100000001 = {
+			isa = PBXGroup;
+			children = (
+				A40000022B00000100000001 /* Sources */,
+				A20000122B00000100000001 /* Assets.xcassets */,
+				A20000132B00000100000001 /* Info.plist */,
+				A40000052B00000100000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A40000022B00000100000001 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				A40000032B00000100000001 /* HostdeckKit */,
+				A40000042B00000100000001 /* HostdeckApp */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		A40000032B00000100000001 /* HostdeckKit */ = {
+			isa = PBXGroup;
+			children = (
+				A20000012B00000100000001 /* AgentFiles.swift */,
+				A20000022B00000100000001 /* Demo.swift */,
+				A20000032B00000100000001 /* Hosts.swift */,
+				A20000042B00000100000001 /* MonitoringModels.swift */,
+				A20000052B00000100000001 /* SSHClient.swift */,
+				A20000062B00000100000001 /* SSHKeys.swift */,
+				A20000072B00000100000001 /* SSHWire.swift */,
+				A20000082B00000100000001 /* StatusParser.swift */,
+			);
+			path = HostdeckKit;
+			sourceTree = "<group>";
+		};
+		A40000042B00000100000001 /* HostdeckApp */ = {
+			isa = PBXGroup;
+			children = (
+				A200000C2B00000100000001 /* HostdeckApp.swift */,
+				A20000102B00000100000001 /* Theme.swift */,
+				A200000A2B00000100000001 /* DeckModel.swift */,
+				A200000E2B00000100000001 /* RootView.swift */,
+				A20000092B00000100000001 /* ControlTabView.swift */,
+				A200000B2B00000100000001 /* HealthTabView.swift */,
+				A200000D2B00000100000001 /* NetworkTabView.swift */,
+				A20000112B00000100000001 /* USBTabView.swift */,
+				A200000F2B00000100000001 /* Sheets.swift */,
+			);
+			path = HostdeckApp;
+			sourceTree = "<group>";
+		};
+		A40000052B00000100000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A20000142B00000100000001 /* Hostdeck.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A50000012B00000100000001 /* Hostdeck */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A80000022B00000100000001 /* Build configuration list for PBXNativeTarget "Hostdeck" */;
+			buildPhases = (
+				A60000012B00000100000001 /* Sources */,
+				A30000012B00000100000001 /* Frameworks */,
+				A60000022B00000100000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Hostdeck;
+			productName = Hostdeck;
+			productReference = A20000142B00000100000001 /* Hostdeck.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A70000012B00000100000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					A50000012B00000100000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = A80000012B00000100000001 /* Build configuration list for PBXProject "Hostdeck" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A40000012B00000100000001;
+			productRefGroup = A40000052B00000100000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A50000012B00000100000001 /* Hostdeck */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A60000022B00000100000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000122B00000100000001 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A60000012B00000100000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000012B00000100000001 /* AgentFiles.swift in Sources */,
+				A10000022B00000100000001 /* Demo.swift in Sources */,
+				A10000032B00000100000001 /* Hosts.swift in Sources */,
+				A10000042B00000100000001 /* MonitoringModels.swift in Sources */,
+				A10000052B00000100000001 /* SSHClient.swift in Sources */,
+				A10000062B00000100000001 /* SSHKeys.swift in Sources */,
+				A10000072B00000100000001 /* SSHWire.swift in Sources */,
+				A10000082B00000100000001 /* StatusParser.swift in Sources */,
+				A10000092B00000100000001 /* ControlTabView.swift in Sources */,
+				A100000A2B00000100000001 /* DeckModel.swift in Sources */,
+				A100000B2B00000100000001 /* HealthTabView.swift in Sources */,
+				A100000C2B00000100000001 /* HostdeckApp.swift in Sources */,
+				A100000D2B00000100000001 /* NetworkTabView.swift in Sources */,
+				A100000E2B00000100000001 /* RootView.swift in Sources */,
+				A100000F2B00000100000001 /* Sheets.swift in Sources */,
+				A10000102B00000100000001 /* Theme.swift in Sources */,
+				A10000112B00000100000001 /* USBTabView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A90000012B00000100000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A90000022B00000100000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A90000032B00000100000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.openvibes.hostdeck.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A90000042B00000100000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.openvibes.hostdeck.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A80000012B00000100000001 /* Build configuration list for PBXProject "Hostdeck" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A90000012B00000100000001 /* Debug */,
+				A90000022B00000100000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A80000022B00000100000001 /* Build configuration list for PBXNativeTarget "Hostdeck" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A90000032B00000100000001 /* Debug */,
+				A90000042B00000100000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A70000012B00000100000001 /* Project object */;
+}

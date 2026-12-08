@@ -23,9 +23,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Shell syntax
-        run: for f in agent/*/control.sh helpers/linux/*.sh helpers/linux/hostdeck-desktop-login; do bash -n "$f"; done
+        run: for f in agent/*/control.sh helpers/linux/*.sh helpers/linux/hostdeck-desktop-login android/*.sh ios/*.sh; do bash -n "$f"; done
       - name: Python syntax
-        run: python -m py_compile web/*.py agent/linux/*.py helpers/linux/*.py macos/*.py mobile/tool/*.py
+        run: python -m py_compile web/*.py agent/linux/*.py helpers/linux/*.py macos/*.py ios/*.py
       - name: JavaScript syntax
         run: for f in web/ui/app.js site/main.js agent/macos/*.js; do node --check "$f"; done
       - name: Linux agent answers hd status
@@ -48,12 +48,21 @@ jobs:
       - uses: actions/checkout@v4
       - run: cd macos && python3 gen-agent.py && swift build -c release
 
-  mobile:
-    name: Mobile app (iOS & Android) tests
+  ios:
+    name: iOS app tests & build (Swift)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd ios && ./build.sh test && ./build.sh ios
+
+  android:
+    name: Android app tests & debug APK (Kotlin)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/setup-java@v4
         with:
-          channel: stable
-      - run: cd mobile && python3 tool/gen-agent.py && flutter pub get && flutter analyze && flutter test
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: cd android && ./gradlew testDebugUnitTest assembleDebug
