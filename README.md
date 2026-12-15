@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/OpenVibes/hostdeck/releases/latest/download/Hostdeck_demo.mp4">Watch the 62-second launch film (MP4)</a>
+</p>
+
+<p align="center">
   <img src="docs/images/mac-control.jpg" alt="Hostdeck controlling a Linux desktop: sound, media, power, containers and services">
 </p>
 
