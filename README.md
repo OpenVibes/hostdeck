@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://openvibes.github.io/hostdeck/">Website</a> ·
+  <a href="https://hostdeck.servewell.site/">Website</a> ·
   <a href="https://github.com/OpenVibes/hostdeck/releases/latest">Download</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-works">How it works</a> ·
