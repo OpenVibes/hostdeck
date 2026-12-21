@@ -1,0 +1,36 @@
+[
+  {
+    "id": "1797508800-ab56ce04",
+    "title": "node_modules",
+    "section": "projects",
+    "kind": "folder",
+    "size": 2400000000,
+    "trashed": 1797508800,
+    "expires": 1798113600,
+    "display": "~/Projects/copper-kite/node_modules",
+    "restore": "npm install",
+    "moved": [
+      {
+        "from": "/home/sam/Projects/copper-kite/node_modules",
+        "to": "/home/sam/.local/share/hostdeck/trash/1797508800-ab56ce04/payload/0-node_modules"
+      }
+    ]
+  },
+  {
+    "id": "1797681600-ab56ce02",
+    "title": "node_modules",
+    "section": "projects",
+    "kind": "folder",
+    "size": 1200000000,
+    "trashed": 1797681600,
+    "expires": 1798286400,
+    "display": "~/Projects/lake-watch/node_modules",
+    "restore": "npm install",
+    "moved": [
+      {
+        "from": "/home/sam/Projects/lake-watch/node_modules",
+        "to": "/home/sam/.local/share/hostdeck/trash/1797681600-ab56ce02/payload/0-node_modules"
+      }
+    ]
+  }
+]

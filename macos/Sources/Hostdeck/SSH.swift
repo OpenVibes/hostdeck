@@ -109,3 +109,24 @@ enum AgentScript {
 
     static let detect = "uname -s\n"
 }
+
+extension AgentScript {
+    static let storagePoll = "cat \"$HOME/.cache/hostdeck/storage/job.json\" 2>/dev/null || echo '{}'\n"
+
+    static func storage(_ request: StorageRequest) throws -> String {
+        guard let source = AgentFiles.files["linux/storage.py"] else {
+            throw StorageError("Storage agent is missing.")
+        }
+        let json = String(decoding: try JSONEncoder().encode(request), as: UTF8.self)
+        return """
+        umask 077; d="$HOME/.cache/hostdeck/storage"; mkdir -p "$d"; chmod 700 "$d"
+        cat > "$d/storage.py.$$" <<'HOSTDECK_EOF'
+        \(source)
+        HOSTDECK_EOF
+        mv -f "$d/storage.py.$$" "$d/storage.py"
+        export HOSTDECK_STORAGE=\(shq(json))
+        exec python3 -I "$d/storage.py"
+
+        """
+    }
+}

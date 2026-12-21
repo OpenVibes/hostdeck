@@ -1,0 +1,1091 @@
+{
+  "v": 1,
+  "host": "studio",
+  "home": "/home/sam",
+  "scanned_at": 1797847200,
+  "took": 51.2,
+  "settings": {
+    "roots": [
+      "~"
+    ],
+    "exclude": [],
+    "stale_days": 30,
+    "large_mb": 500,
+    "model_mb": 100,
+    "bundle_mb": 5,
+    "docker": true,
+    "ollama_url": "http://127.0.0.1:11434"
+  },
+  "roots": [
+    "/home/sam"
+  ],
+  "disks": [
+    {
+      "mount": "/",
+      "device": "/dev/nvme0n1p2",
+      "fs": "ext4",
+      "size": 1000000000000,
+      "used": 804000000000,
+      "free": 196000000000,
+      "readonly": false
+    }
+  ],
+  "total": 612000000000,
+  "files": 1854072,
+  "unreadable": [],
+  "map": [
+    {
+      "n": "~",
+      "s": 612000000000,
+      "c": [
+        {
+          "n": "Videos",
+          "s": 168000000000,
+          "c": [
+            {
+              "n": "Renders",
+              "s": 82000000000,
+              "c": [
+                {
+                  "n": "Lagoon",
+                  "s": 50000000000
+                },
+                {
+                  "n": "Bay",
+                  "s": 25000000000
+                },
+                {
+                  "n": "(other)",
+                  "s": 7000000000,
+                  "other": true
+                }
+              ]
+            },
+            {
+              "n": "Footage",
+              "s": 48000000000
+            },
+            {
+              "n": "(other)",
+              "s": 38000000000,
+              "other": true
+            }
+          ]
+        },
+        {
+          "n": "Projects",
+          "s": 138000000000,
+          "c": [
+            {
+              "n": "wave-loom",
+              "s": 38000000000,
+              "c": [
+                {
+                  "n": "target",
+                  "s": 32000000000,
+                  "c": [
+                    {
+                      "n": "debug",
+                      "s": 23000000000
+                    },
+                    {
+                      "n": "release",
+                      "s": 8000000000
+                    },
+                    {
+                      "n": "(other)",
+                      "s": 1000000000,
+                      "other": true
+                    }
+                  ]
+                },
+                {
+                  "n": "(other)",
+                  "s": 6000000000,
+                  "other": true
+                }
+              ]
+            },
+            {
+              "n": "tide-lab",
+              "s": 32000000000,
+              "c": [
+                {
+                  "n": ".venv",
+                  "s": 16000000000
+                },
+                {
+                  "n": "datasets",
+                  "s": 12000000000
+                },
+                {
+                  "n": "(other)",
+                  "s": 4000000000,
+                  "other": true
+                }
+              ]
+            },
+            {
+              "n": "lunar-press",
+              "s": 18000000000
+            },
+            {
+              "n": "opal-bay",
+              "s": 17000000000
+            },
+            {
+              "n": "moss-index",
+              "s": 12000000000
+            },
+            {
+              "n": "(other)",
+              "s": 21000000000,
+              "other": true
+            }
+          ]
+        },
+        {
+          "n": "Downloads",
+          "s": 92000000000,
+          "c": [
+            {
+              "n": "Media",
+              "s": 40000000000
+            },
+            {
+              "n": "Kits",
+              "s": 14000000000
+            },
+            {
+              "n": "(other)",
+              "s": 38000000000,
+              "other": true
+            }
+          ]
+        },
+        {
+          "n": ".cache",
+          "s": 87000000000,
+          "c": [
+            {
+              "n": "huggingface",
+              "s": 27000000000,
+              "c": [
+                {
+                  "n": "hub",
+                  "s": 27000000000,
+                  "c": [
+                    {
+                      "n": "models--mistlab--cobalt-vision",
+                      "s": 27000000000
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "n": "uv",
+              "s": 26000000000,
+              "c": [
+                {
+                  "n": "archive-v0",
+                  "s": 24000000000
+                },
+                {
+                  "n": "(other)",
+                  "s": 2000000000,
+                  "other": true
+                }
+              ]
+            },
+            {
+              "n": "ccache",
+              "s": 9000000000
+            },
+            {
+              "n": "pip",
+              "s": 5000000000
+            },
+            {
+              "n": "(other)",
+              "s": 20000000000,
+              "other": true
+            }
+          ]
+        },
+        {
+          "n": ".local",
+          "s": 56000000000,
+          "c": [
+            {
+              "n": "share",
+              "s": 54000000000,
+              "c": [
+                {
+                  "n": "InkShell",
+                  "s": 19000000000
+                },
+                {
+                  "n": "hostdeck",
+                  "s": 4000000000
+                },
+                {
+                  "n": "(other)",
+                  "s": 31000000000,
+                  "other": true
+                }
+              ]
+            },
+            {
+              "n": "(other)",
+              "s": 2000000000,
+              "other": true
+            }
+          ]
+        },
+        {
+          "n": ".ollama",
+          "s": 25000000000,
+          "c": [
+            {
+              "n": "models",
+              "s": 25000000000,
+              "c": [
+                {
+                  "n": "blobs",
+                  "s": 25000000000
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "n": "Pictures",
+          "s": 24000000000
+        },
+        {
+          "n": "(other)",
+          "s": 22000000000,
+          "other": true
+        }
+      ],
+      "p": "/home/sam"
+    }
+  ],
+  "items": [
+    {
+      "id": "f:df24e24dd40c8fad",
+      "section": "large",
+      "group": "Videos",
+      "kind": "file",
+      "title": "lagoon-cut.mov",
+      "size": 36000000000,
+      "path": "/home/sam/Videos/lagoon-cut.mov",
+      "safety": "review",
+      "action": "trash",
+      "detail": "Last opened four months ago.",
+      "flags": [],
+      "selected": false,
+      "frees": 36000000000,
+      "modified": 1786276800,
+      "file_kind": "video",
+      "display": "~/Videos/lagoon-cut.mov",
+      "last_used": 1787054400
+    },
+    {
+      "id": "docker:buildcache",
+      "section": "docker",
+      "group": "Build cache",
+      "kind": "command",
+      "title": "Docker build cache",
+      "size": 34000000000,
+      "path": null,
+      "safety": "safe",
+      "action": "command",
+      "detail": "Unused build layers.",
+      "flags": [],
+      "selected": true,
+      "frees": 34000000000,
+      "command": "docker builder prune -af",
+      "note": "Docker reports 31 GB reclaimable."
+    },
+    {
+      "id": "p:9bd785b79e45f26c",
+      "section": "projects",
+      "group": "Rust",
+      "kind": "folder",
+      "title": "target",
+      "size": 32000000000,
+      "path": "/home/sam/Projects/wave-loom/target",
+      "safety": "safe",
+      "action": "trash",
+      "detail": "Cargo build output.",
+      "flags": [
+        "stale"
+      ],
+      "selected": true,
+      "frees": 32000000000,
+      "project": "/home/sam/Projects/wave-loom",
+      "rule": "rust.target",
+      "restore": "cargo build",
+      "stale": true,
+      "display": "~/Projects/wave-loom/target",
+      "last_used": 1787572800,
+      "files": 246153,
+      "linked": 0
+    },
+    {
+      "id": "hf:8596dea6d06c2bae",
+      "section": "models",
+      "group": "Hugging Face",
+      "kind": "hf",
+      "title": "mistlab/cobalt-vision",
+      "size": 27000000000,
+      "path": "/home/sam/.cache/huggingface/hub/models--mistlab--cobalt-vision",
+      "safety": "review",
+      "action": "trash",
+      "detail": "Model weights and snapshots.",
+      "flags": [],
+      "selected": false,
+      "frees": 27000000000,
+      "restore": "Download the model again.",
+      "display": "~/.cache/huggingface/hub/models--mistlab--cobalt-vision",
+      "last_used": 1791979200,
+      "files": 207692,
+      "linked": 0
+    },
+    {
+      "id": "c:2b1fa69a2b3ad8dc",
+      "section": "caches",
+      "group": "Package managers",
+      "kind": "cache",
+      "title": "uv cache",
+      "size": 26000000000,
+      "path": "/home/sam/.cache/uv",
+      "safety": "safe",
+      "action": "delete",
+      "detail": "Downloaded packages or cached builds.",
+      "flags": [],
+      "selected": true,
+      "frees": 900000000,
+      "catalog": "pm.uv",
+      "restore": "Rebuilt the next time you use the tool.",
+      "display": "~/.cache/uv",
+      "last_used": 1796817600,
+      "files": 200000,
+      "linked": 25100000000,
+      "paths": [
+        "/home/sam/.cache/uv"
+      ],
+      "scope": "folder"
+    },
+    {
+      "id": "f:ee1e34493af75db4",
+      "section": "large",
+      "group": "Disk images",
+      "kind": "file",
+      "title": "sandbox.qcow2",
+      "size": 24000000000,
+      "path": "/home/sam/Downloads/sandbox.qcow2",
+      "safety": "review",
+      "action": "trash",
+      "detail": "Last opened four months ago.",
+      "flags": [],
+      "selected": false,
+      "frees": 24000000000,
+      "modified": 1786276800,
+      "file_kind": "disk image",
+      "display": "~/Downloads/sandbox.qcow2",
+      "last_used": 1787054400
+    },
+    {
+      "id": "ol:29d933daaeec0254",
+      "section": "models",
+      "group": "Ollama",
+      "kind": "ollama",
+      "title": "quartz:32b",
+      "size": 19400000000,
+      "path": "/home/sam/.ollama/models/manifests/registry.ollama.ai/library/quartz/32b",
+      "safety": "review",
+      "action": "trash",
+      "detail": "Shares 400 MB of layers with another model.",
+      "flags": [
+        "referenced"
+      ],
+      "selected": false,
+      "frees": 19400000000,
+      "total_size": 19800000000,
+      "used_by": [
+        "app InkShell",
+        "container reed-web"
+      ],
+      "restore": "ollama pull quartz:32b",
+      "display": "~/.ollama/models/manifests/registry.ollama.ai/library/quartz/32b",
+      "last_used": 1796212800
+    },
+    {
+      "id": "p:6f15d48eb35f2c99",
+      "section": "projects",
+      "group": "Python",
+      "kind": "folder",
+      "title": ".venv",
+      "size": 15400000000,
+      "path": "/home/sam/Projects/tide-lab/.venv",
+      "safety": "review",
+      "action": "trash",
+      "detail": "Python virtual environment.",
+      "flags": [
+        "stale"
+      ],
+      "selected": false,
+      "frees": 15400000000,
+      "project": "/home/sam/Projects/tide-lab",
+      "rule": "py.venv-dot",
+      "restore": "python3 -m venv .venv && pip install -r requirements.txt",
+      "stale": true,
+      "display": "~/Projects/tide-lab/.venv",
+      "last_used": 1790510400,
+      "files": 118461,
+      "linked": 0
+    },
+    {
+      "id": "p:0a4fa3b9115a64f1",
+      "section": "projects",
+      "group": "Rust",
+      "kind": "folder",
+      "title": "target",
+      "size": 9500000000,
+      "path": "/home/sam/Projects/moss-index/target",
+      "safety": "safe",
+      "action": "trash",
+      "detail": "Cargo build output.",
+      "flags": [
+        "in-use"
+      ],
+      "selected": false,
+      "frees": 9500000000,
+      "project": "/home/sam/Projects/moss-index",
+      "rule": "rust.target",
+      "restore": "cargo build",
+      "stale": false,
+      "display": "~/Projects/moss-index/target",
+      "last_used": 1797336000,
+      "files": 73076,
+      "linked": 0,
+      "in_use": "service moss-index.service"
+    },
+    {
+      "id": "di:f5ae4792e711ddb6",
+      "section": "docker",
+      "group": "Unused images",
+      "kind": "command",
+      "title": "mistlab/render:2",
+      "size": 9500000000,
+      "path": null,
+      "safety": "review",
+      "action": "command",
+      "detail": "No container uses this image.",
+      "flags": [],
+      "selected": false,
+      "frees": 9500000000,
+      "command": "docker image rm mistlab/render:2",
+      "created": "3 months ago"
+    },
+    {
+      "id": "c:647383fb0be39222",
+      "section": "caches",
+      "group": "Build tools",
+      "kind": "cache",
+      "title": "ccache cache",
+      "size": 9300000000,
+      "path": "/home/sam/.cache/ccache",
+      "safety": "safe",
+      "action": "delete",
+      "detail": "Downloaded packages or cached builds.",
+      "flags": [],
+      "selected": true,
+      "frees": 9300000000,
+      "catalog": "pm.ccache",
+      "restore": "Rebuilt the next time you use the tool.",
+      "display": "~/.cache/ccache",
+      "last_used": 1796817600,
+      "files": 71538,
+      "linked": 0,
+      "paths": [
+        "/home/sam/.cache/ccache"
+      ],
+      "scope": "folder"
+    },
+    {
+      "id": "p:75d17531e53a3076",
+      "section": "projects",
+      "group": "JavaScript / TypeScript",
+      "kind": "folder",
+      "title": "node_modules",
+      "size": 8600000000,
+      "path": "/home/sam/Projects/lunar-press/node_modules",
+      "safety": "safe",
+      "action": "trash",
+      "detail": "Installed dependencies.",
+      "flags": [
+        "stale"
+      ],
+      "selected": true,
+      "frees": 8600000000,
+      "project": "/home/sam/Projects/lunar-press",
+      "rule": "js.node_modules",
+      "restore": "npm install",
+      "stale": true,
+      "display": "~/Projects/lunar-press/node_modules",
+      "last_used": 1789387200,
+      "files": 66153,
+      "linked": 0
+    },
+    {
+      "id": "hf:185aabd64a9c18c8",
+      "section": "models",
+      "group": "Hugging Face",
+      "kind": "hf",
+      "title": "mistlab/pebble-text",
+      "size": 8000000000,
+      "path": "/home/sam/.local/share/InkShell/huggingface/hub/models--mistlab--pebble-text",
+      "safety": "caution",
+      "action": "trash",
+      "detail": "Model weights and snapshots.",
+      "flags": [
+        "app-copy"
+      ],
+      "selected": false,
+      "frees": 8000000000,
+      "restore": "Download the model again.",
+      "display": "~/.local/share/InkShell/huggingface/hub/models--mistlab--pebble-text",
+      "last_used": 1791979200,
+      "files": 61538,
+      "linked": 0
+    },
+    {
+      "id": "p:40ca2ab48771091f",
+      "section": "projects",
+      "group": "Python",
+      "kind": "folder",
+      "title": ".venv",
+      "size": 7100000000,
+      "path": "/home/sam/Projects/dune-reader/.venv",
+      "safety": "review",
+      "action": "trash",
+      "detail": "Python virtual environment.",
+      "flags": [
+        "in-use"
+      ],
+      "selected": false,
+      "frees": 7100000000,
+      "project": "/home/sam/Projects/dune-reader",
+      "rule": "py.venv-dot",
+      "restore": "python3 -m venv .venv && pip install -r requirements.txt",
+      "stale": false,
+      "display": "~/Projects/dune-reader/.venv",
+      "last_used": 1797768000,
+      "files": 54615,
+      "linked": 0,
+      "in_use": "python3 (pid 3612)"
+    },
+    {
+      "id": "f:261825711ea74f6a",
+      "section": "large",
+      "group": "Archives",
+      "kind": "file",
+      "title": "stone-kit.zip",
+      "size": 5900000000,
+      "path": "/home/sam/Downloads/stone-kit.zip",
+      "safety": "review",
+      "action": "trash",
+      "detail": "Last opened four months ago.",
+      "flags": [
+        "hard-linked"
+      ],
+      "selected": false,
+      "frees": 5900000000,
+      "modified": 1786276800,
+      "file_kind": "archive",
+      "display": "~/Downloads/stone-kit.zip",
+      "last_used": 1787054400
+    },
+    {
+      "id": "c:4dc25f6a20dacb13",
+      "section": "caches",
+      "group": "Package managers",
+      "kind": "cache",
+      "title": "pip cache",
+      "size": 5200000000,
+      "path": "/home/sam/.cache/pip",
+      "safety": "safe",
+      "action": "delete",
+      "detail": "Downloaded packages or cached builds.",
+      "flags": [],
+      "selected": true,
+      "frees": 5200000000,
+      "catalog": "pm.pip",
+      "restore": "Rebuilt the next time you use the tool.",
+      "display": "~/.cache/pip",
+      "last_used": 1796817600,
+      "files": 40000,
+      "linked": 0,
+      "paths": [
+        "/home/sam/.cache/pip"
+      ],
+      "scope": "folder"
+    },
+    {
+      "id": "ol:7b74596d837e437e",
+      "section": "models",
+      "group": "Ollama",
+      "kind": "ollama",
+      "title": "quartz:8b",
+      "size": 5200000000,
+      "path": "/home/sam/.ollama/models/manifests/registry.ollama.ai/library/quartz/8b",
+      "safety": "review",
+      "action": "trash",
+      "detail": "Shares 400 MB of layers with another model.",
+      "flags": [
+        "referenced",
+        "in-use"
+      ],
+      "selected": false,
+      "frees": 5200000000,
+      "total_size": 5600000000,
+      "used_by": [
+        "app InkShell"
+      ],
+      "restore": "ollama pull quartz:8b",
+      "display": "~/.ollama/models/manifests/registry.ollama.ai/library/quartz/8b",
+      "last_used": 1797854400,
+      "in_use": "loaded in Ollama right now"
+    },
+    {
+      "id": "c:1908a22657fbe415",
+      "section": "apps",
+      "group": "Image editors",
+      "kind": "cache",
+      "title": "PixelSail",
+      "size": 4800000000,
+      "path": "/home/sam/.cache/PixelSail",
+      "safety": "review",
+      "action": "delete",
+      "detail": "Cached app files. Close the app before cleaning.",
+      "flags": [],
+      "selected": false,
+      "frees": 4800000000,
+      "display": "~/.cache/PixelSail",
+      "last_used": 1797249600,
+      "files": 36923,
+      "linked": 0,
+      "paths": [
+        "/home/sam/.cache/PixelSail"
+      ],
+      "scope": "folder"
+    },
+    {
+      "id": "p:69da166c50aba3c1",
+      "section": "projects",
+      "group": "JavaScript / TypeScript",
+      "kind": "folder",
+      "title": "node_modules",
+      "size": 4200000000,
+      "path": "/home/sam/Projects/kite-desk/node_modules",
+      "safety": "safe",
+      "action": "trash",
+      "detail": "Installed dependencies.",
+      "flags": [
+        "stale"
+      ],
+      "selected": true,
+      "frees": 4200000000,
+      "project": "/home/sam/Projects/kite-desk",
+      "rule": "js.node_modules",
+      "restore": "npm install",
+      "stale": true,
+      "display": "~/Projects/kite-desk/node_modules",
+      "last_used": 1794312000,
+      "files": 32307,
+      "linked": 0
+    },
+    {
+      "id": "p:3415b79e44f8639e",
+      "section": "projects",
+      "group": "Game engines",
+      "kind": "folder",
+      "title": "Saved",
+      "size": 3800000000,
+      "path": "/home/sam/Projects/opal-bay/Saved",
+      "safety": "caution",
+      "action": "trash",
+      "detail": "Unreal settings and autosaves.",
+      "flags": [
+        "stale"
+      ],
+      "selected": false,
+      "frees": 3800000000,
+      "project": "/home/sam/Projects/opal-bay",
+      "rule": "unreal.saved",
+      "restore": "Some saves cannot be rebuilt.",
+      "stale": true,
+      "display": "~/Projects/opal-bay/Saved",
+      "last_used": 1793620800,
+      "files": 29230,
+      "linked": 0
+    },
+    {
+      "id": "f:6ae7e41b15a91aa1",
+      "section": "large",
+      "group": "Databases",
+      "kind": "file",
+      "title": "library.db",
+      "size": 3600000000,
+      "path": "/home/sam/.local/share/InkShell/library.db",
+      "safety": "caution",
+      "action": "trash",
+      "detail": "InkShell's own library.",
+      "flags": [
+        "app-data"
+      ],
+      "selected": false,
+      "frees": 3600000000,
+      "modified": 1786276800,
+      "file_kind": "database",
+      "display": "~/.local/share/InkShell/library.db",
+      "last_used": 1787054400
+    },
+    {
+      "id": "t:all",
+      "section": "system",
+      "group": "System",
+      "kind": "hostdeck-trash",
+      "title": "Hostdeck trash",
+      "size": 3600000000,
+      "path": "/home/sam/.local/share/hostdeck/trash",
+      "safety": "review",
+      "action": "purge",
+      "detail": "Empties the current trash permanently.",
+      "flags": [],
+      "selected": false,
+      "frees": 3600000000,
+      "display": "~/.local/share/hostdeck/trash"
+    },
+    {
+      "id": "p:8c8cb5236fe631b6",
+      "section": "projects",
+      "group": "JavaScript / TypeScript",
+      "kind": "folder",
+      "title": "node_modules",
+      "size": 3100000000,
+      "path": "/home/sam/Projects/reed-board/node_modules",
+      "safety": "safe",
+      "action": "trash",
+      "detail": "Installed dependencies.",
+      "flags": [
+        "in-use"
+      ],
+      "selected": false,
+      "frees": 3100000000,
+      "project": "/home/sam/Projects/reed-board",
+      "rule": "js.node_modules",
+      "restore": "npm install",
+      "stale": false,
+      "display": "~/Projects/reed-board/node_modules",
+      "last_used": 1797681600,
+      "files": 23846,
+      "linked": 0,
+      "in_use": "container reed-web"
+    },
+    {
+      "id": "c:44ede9e02df84bf1",
+      "section": "caches",
+      "group": "Build tools",
+      "kind": "cache",
+      "title": "Electron cache",
+      "size": 2800000000,
+      "path": "/home/sam/.cache/electron",
+      "safety": "safe",
+      "action": "delete",
+      "detail": "Downloaded packages or cached builds.",
+      "flags": [],
+      "selected": true,
+      "frees": 2800000000,
+      "catalog": "pm.electron",
+      "restore": "Rebuilt the next time you use the tool.",
+      "display": "~/.cache/electron",
+      "last_used": 1796817600,
+      "files": 21538,
+      "linked": 0,
+      "paths": [
+        "/home/sam/.cache/electron"
+      ],
+      "scope": "folder"
+    },
+    {
+      "id": "c:09027cee6ada4e6c",
+      "section": "apps",
+      "group": "Video editors",
+      "kind": "cache",
+      "title": "CloudReel",
+      "size": 2200000000,
+      "path": "/home/sam/.cache/CloudReel",
+      "safety": "review",
+      "action": "delete",
+      "detail": "Cached app files. Close the app before cleaning.",
+      "flags": [],
+      "selected": false,
+      "frees": 2200000000,
+      "display": "~/.cache/CloudReel",
+      "last_used": 1797249600,
+      "files": 16923,
+      "linked": 0,
+      "paths": [
+        "/home/sam/.cache/CloudReel"
+      ],
+      "scope": "folder"
+    },
+    {
+      "id": "di:55668e3698899e05",
+      "section": "docker",
+      "group": "Unused images",
+      "kind": "command",
+      "title": "Untagged image ec01bfc583ae",
+      "size": 1700000000,
+      "path": null,
+      "safety": "safe",
+      "action": "command",
+      "detail": "No container uses this image.",
+      "flags": [],
+      "selected": true,
+      "frees": 1700000000,
+      "command": "docker image rm ec01bfc583ae",
+      "created": "3 months ago"
+    },
+    {
+      "id": "c:568a1106a6f03081",
+      "section": "apps",
+      "group": "App caches",
+      "kind": "cache",
+      "title": "InkShell",
+      "size": 1600000000,
+      "path": "/home/sam/.cache/InkShell",
+      "safety": "review",
+      "action": "delete",
+      "detail": "Cached app files. Close the app before cleaning.",
+      "flags": [],
+      "selected": false,
+      "frees": 1600000000,
+      "display": "~/.cache/InkShell",
+      "last_used": 1797249600,
+      "files": 12307,
+      "linked": 0,
+      "paths": [
+        "/home/sam/.cache/InkShell"
+      ],
+      "scope": "folder"
+    },
+    {
+      "id": "p:2d6660d82100722f",
+      "section": "projects",
+      "group": "JavaScript / TypeScript",
+      "kind": "folder",
+      "title": "dist",
+      "size": 1300000000,
+      "path": "/home/sam/Projects/lunar-press/dist",
+      "safety": "review",
+      "action": "trash",
+      "detail": "Bundled website.",
+      "flags": [
+        "stale",
+        "git-tracked"
+      ],
+      "selected": false,
+      "frees": 1300000000,
+      "project": "/home/sam/Projects/lunar-press",
+      "rule": "js.dist",
+      "restore": "npm run build",
+      "stale": true,
+      "display": "~/Projects/lunar-press/dist",
+      "last_used": 1789387200,
+      "files": 10000,
+      "linked": 0
+    },
+    {
+      "id": "c:f9531beda32a709e",
+      "section": "system",
+      "group": "Previews",
+      "kind": "cache",
+      "title": "Thumbnails",
+      "size": 1100000000,
+      "path": "/home/sam/.cache/thumbnails",
+      "safety": "safe",
+      "action": "delete",
+      "detail": "Picture previews, rebuilt automatically.",
+      "flags": [],
+      "selected": true,
+      "frees": 1100000000,
+      "catalog": "sys.thumbs",
+      "display": "~/.cache/thumbnails",
+      "last_used": 1797681600,
+      "files": 8461,
+      "linked": 0,
+      "paths": [
+        "/home/sam/.cache/thumbnails"
+      ],
+      "scope": "folder"
+    },
+    {
+      "id": "c:23af01aca89e92c9",
+      "section": "system",
+      "group": "Crash reports",
+      "kind": "cache",
+      "title": "Crash dumps",
+      "size": 850000000,
+      "path": "/home/sam/.local/share/apport/coredump",
+      "safety": "safe",
+      "action": "delete",
+      "detail": "Core files from crashed apps.",
+      "flags": [],
+      "selected": true,
+      "frees": 850000000,
+      "catalog": "sys.coredumps",
+      "scope": "contents",
+      "display": "~/.local/share/apport/coredump",
+      "last_used": 1794225600,
+      "files": 6538,
+      "linked": 0,
+      "paths": [
+        "/home/sam/.local/share/apport/coredump"
+      ]
+    },
+    {
+      "id": "pb:32111ddf33581e54",
+      "section": "projects",
+      "group": "Python",
+      "kind": "bundle",
+      "title": "184 small __pycache__ folders",
+      "size": 312000000,
+      "path": null,
+      "safety": "safe",
+      "action": "trash",
+      "detail": "Compiled Python bytecode.",
+      "flags": [
+        "stale"
+      ],
+      "selected": true,
+      "frees": 312000000,
+      "count": 184,
+      "stale": true,
+      "rule": "py.pycache",
+      "restore": "Rebuilt automatically.",
+      "sample": [
+        "~/Projects/tide-lab/core/__pycache__",
+        "~/Projects/tide-lab/io/__pycache__",
+        "~/Projects/tide-lab/models/__pycache__",
+        "~/Projects/tide-lab/tests/__pycache__",
+        "~/Projects/tide-lab/tools/__pycache__"
+      ],
+      "last_used": 1790510400,
+      "files": 2400,
+      "linked": 0
+    }
+  ],
+  "sections": [
+    {
+      "id": "projects",
+      "title": "Project folders",
+      "count": 10,
+      "size": 85312000000,
+      "frees": 85312000000,
+      "selected": 45112000000
+    },
+    {
+      "id": "caches",
+      "title": "Developer caches",
+      "count": 4,
+      "size": 43300000000,
+      "frees": 18200000000,
+      "selected": 18200000000
+    },
+    {
+      "id": "models",
+      "title": "AI models",
+      "count": 4,
+      "size": 59600000000,
+      "frees": 59600000000,
+      "selected": 0
+    },
+    {
+      "id": "docker",
+      "title": "Docker",
+      "count": 3,
+      "size": 45200000000,
+      "frees": 45200000000,
+      "selected": 35700000000
+    },
+    {
+      "id": "apps",
+      "title": "App caches",
+      "count": 3,
+      "size": 8600000000,
+      "frees": 8600000000,
+      "selected": 0
+    },
+    {
+      "id": "large",
+      "title": "Large files",
+      "count": 4,
+      "size": 69500000000,
+      "frees": 69500000000,
+      "selected": 0
+    },
+    {
+      "id": "system",
+      "title": "System",
+      "count": 3,
+      "size": 5550000000,
+      "frees": 5550000000,
+      "selected": 1950000000
+    }
+  ],
+  "hints": [
+    {
+      "id": "hint.apt",
+      "title": "APT package downloads",
+      "size": 2000000000,
+      "command": "sudo apt-get clean",
+      "detail": "Removes downloaded package files."
+    },
+    {
+      "id": "hint.journal",
+      "title": "System journal",
+      "size": 4000000000,
+      "command": "sudo journalctl --vacuum-size=500M",
+      "detail": "Keeps the newest 500 MB of logs."
+    },
+    {
+      "id": "hint.snap",
+      "title": "Old snap versions",
+      "size": 820000000,
+      "command": "sudo snap remove inkshell --revision=12",
+      "detail": "One disabled revision remains after an update."
+    }
+  ],
+  "docker": {
+    "volumes": 11,
+    "volumes_size": 38000000000,
+    "images_size": 21000000000,
+    "note": "Hostdeck never removes volumes."
+  },
+  "ollama": {
+    "store": "/home/sam/.ollama/models",
+    "count": 2,
+    "size": 25000000000,
+    "running": true
+  },
+  "locked_files": {
+    "count": 6,
+    "size": 13000000000
+  }
+}

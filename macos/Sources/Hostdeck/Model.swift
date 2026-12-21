@@ -106,6 +106,7 @@ final class DeckModel: ObservableObject {
     }
     @Published var serverCheck: ServerCheckData?
     @Published var packetsData: PacketAnalyserData?
+    @Published var storageRefresh = 0
     @Published var usbData: USBData?
     @Published var loadingTab: AppTab?
     @Published var tabError: String?
@@ -147,7 +148,7 @@ final class DeckModel: ObservableObject {
     var tabs: [AppTab] {
         switch os {
         case "linux": return AppTab.allCases
-        case "macos": return [.control, .serverCheck, .usb]
+        case "macos": return [.control, .serverCheck, .usb, .storage]
         default: return [.control]
         }
     }
@@ -203,7 +204,7 @@ final class DeckModel: ObservableObject {
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.refresh()
-                if let self, self.online, self.selectedTab != .control {
+                if let self, self.online, self.selectedTab != .control, self.selectedTab != .storage {
                     self.monitorTick += 1
                     if self.monitorTick >= 3 {
                         self.monitorTick = 0
@@ -480,6 +481,8 @@ final class DeckModel: ObservableObject {
             if force || serverCheck == nil { await loadTab(.serverCheck, "health") { self.serverCheck = try JSONDecoder().decode(ServerCheckData.self, from: $0) } }
         case .packets:
             if force || packetsData == nil { await loadTab(.packets, "network") { self.packetsData = try JSONDecoder().decode(PacketAnalyserData.self, from: $0) } }
+        case .storage:
+            if force { storageRefresh += 1 }
         case .usb:
             if force || usbData == nil { await loadTab(.usb, "usb") { self.usbData = try JSONDecoder().decode(USBData.self, from: $0) } }
         }

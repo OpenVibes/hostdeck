@@ -143,16 +143,16 @@ function tabsFor(os) {
   const t = [["control", "Control"]];
   if (os === "linux" || os === "macos") t.push(["health", "Health"]);
   if (os === "linux") t.push(["network", "Network"]);
-  if (os === "linux" || os === "macos") t.push(["usb", "USB"]);
+  if (os === "linux" || os === "macos") t.push(["usb", "USB"], ["storage", "Storage"]);
   return t;
 }
 async function loadView(force) {
   const h = current(); const name = S.tab;
-  if (!h || name === "control" || S.viewLoading || (!force && S.views[name])) return;
+  if (!h || name === "storage" || name === "control" || S.viewLoading || (!force && S.views[name])) return;
   S.viewLoading = true; S.viewErr = ""; if (!S.views[name]) render();
   const r = await api(`/api/view?id=${encodeURIComponent(h.id)}&name=${name}`).catch((e) => ({ ok: false, error: e.message }));
   S.viewLoading = false;
-  if (current()?.id !== h.id) return;
+  if (current()?.id !== h.id || name !== S.tab) return;
   if (r.ok) S.views[name] = r.data; else S.viewErr = r.error;
   render();
 }
@@ -386,6 +386,7 @@ function viewCards() {
 }
 
 function render() {
+  if (S.tab !== "storage" || !S.loaded || !current()) storageTab.close();
   renderHosts();
   const h = current();
   $("#welcome").hidden = !!h; $("#deck").hidden = !h;
@@ -406,7 +407,10 @@ function render() {
     return;
   }
   if (view.dataset.mode !== S.tab) { view.innerHTML = ""; view.dataset.mode = S.tab; }
-  if (S.tab === "control") {
+  if (S.tab === "storage") {
+    view.style.opacity = 1;
+    storageTab.open(view, h, S.os[h.id]);
+  } else if (S.tab === "control") {
     if (!view.children.length) view.innerHTML = `<div class="stats"></div><div class="cards"></div>`;
     const { stats, cards } = controlCards();
     patch(view.children[0], stats); patch(view.children[1], cards);
@@ -470,7 +474,11 @@ document.addEventListener("click", async (e) => {
       out.textContent = r.ok ? `Connected: ${r.out}` : r.error || "Failed.";
       break;
     }
-    case "refresh": poll(); if (S.tab !== "control") loadView(true); break;
+    case "refresh":
+      poll();
+      if (S.tab === "storage") storageTab.refresh();
+      else if (S.tab !== "control") loadView(true);
+      break;
     case "tab": S.tab = el.dataset.tab; S.viewErr = ""; render(); loadView(false); break;
     case "lock-button":
       if (s.seat !== "user") act("Log in", ["login"], "Logged in. The screen is locked.");

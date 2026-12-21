@@ -11,6 +11,7 @@ struct HostConfig: Codable, Identifiable, Hashable {
     var services: [String] = []
     /// Extra checks for the Health tab.
     var checks: [HealthCheck] = []
+    var storage: StorageSettings?
 
     init(name: String, target: String, services: [String] = [], checks: [HealthCheck] = []) {
         self.name = name
@@ -22,6 +23,7 @@ struct HostConfig: Codable, Identifiable, Hashable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
+        storage = try? c.decode(StorageSettings.self, forKey: .storage)
         target = try c.decode(String.self, forKey: .target)
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? target
         services = try c.decodeIfPresent([String].self, forKey: .services) ?? []

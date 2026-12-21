@@ -1468,12 +1468,9 @@ def do_scan(request, job):
                       "flags": flags, "in_use": who, "selected": False})
 
     # System items: Hostdeck's own trash
-    tr = trash_summary()
-    if tr["count"]:
-        items.append({"id": "t:all", "section": "system", "kind": "hostdeck-trash", "group": "System",
-                      "title": "Hostdeck trash", "path": TRASH, "size": tr["size"], "safety": "review",
-                      "action": "purge", "detail": "What Hostdeck moved to its trash. Purged %d days after cleaning." % TRASH_DAYS,
-                      "flags": [], "selected": False})
+    t = trash_item()
+    if t:
+        items.append(t)
 
     job.update(force=True, phase="docker", progress=0.93)
     docker = docker_section(items) if docker_ok else None
@@ -1566,6 +1563,33 @@ def ago(t):
 
 # ---------------------------------------------------------------------------------------
 # Hostdeck's trash: <TRASH>/<entry>/payload/..., meta.json
+
+def trash_item():
+    """The System section's "Hostdeck trash" item, or None when the trash is empty."""
+    tr = trash_summary()
+    if not tr["count"]:
+        return None
+    return {"id": "t:all", "section": "system", "kind": "hostdeck-trash", "group": "System",
+            "title": "Hostdeck trash", "path": TRASH, "display": abbreviate(TRASH), "size": tr["size"],
+            "frees": tr["size"], "safety": "review", "action": "purge", "flags": [], "selected": False,
+            "detail": "What Hostdeck moved to its trash. Purged %d days after cleaning." % TRASH_DAYS}
+
+
+def refresh_trash_item(last):
+    """Puts the trash item in `last` in step with the trash, and the totals with it."""
+    last["items"] = [i for i in last.get("items", []) if i.get("kind") != "hostdeck-trash"]
+    t = trash_item()
+    if t:
+        last["items"].append(t)
+    last["sections"] = section_totals(last["items"])
+
+
+def update_last_trash():
+    last = read_json(LAST)
+    if isinstance(last, dict) and last.get("items") is not None:
+        refresh_trash_item(last)
+        write_json(LAST, last)
+
 
 def trash_entries():
     out = []
@@ -1668,6 +1692,7 @@ def auto_purge(job):
         if int(e.get("trashed", 0)) < limit:
             job.update(phase="purging old trash")
             shutil.rmtree(os.path.join(TRASH, e["id"]), ignore_errors=True)
+            update_last_trash()
 
 
 def do_purge(ids, job=None):
@@ -1683,11 +1708,7 @@ def do_purge(ids, job=None):
     log_history({"at": now(), "op": "purge", "freed": freed, "trashed": 0,
                  "items": [{"title": e.get("title"), "display": e.get("display"), "size": e.get("size", 0),
                             "action": "purge", "ok": True} for e in entries]})
-    last = read_json(LAST)
-    if isinstance(last, dict):
-        last["items"] = [i for i in last.get("items", []) if i.get("kind") != "hostdeck-trash"]
-        last["sections"] = section_totals(last["items"])
-        write_json(LAST, last)
+    update_last_trash()
     return {"purged": len(entries), "freed": freed}
 
 
@@ -1711,6 +1732,7 @@ def do_clean(request, job):
         raise Fail("None of the chosen items are in the last scan. Scan again.")
     caution_ok = bool(request.get("caution_ok"))
     roots = last.get("roots") or [HOME]
+    excluded = [os.path.realpath(expand(p)) for p in (last.get("settings") or {}).get("exclude") or []]
     docker_ok = any(by_id[i]["section"] == "docker" for i in ids)
     job.update(force=True, phase="checks", progress=0.0, total=len(ids), done=0, freed=0, trashed=0)
     usage = Usage(docker_ok)
@@ -1721,7 +1743,7 @@ def do_clean(request, job):
         job.update(phase="clean", progress=round(n / len(ids), 3), done=n, current=it.get("title"),
                    freed=freed, trashed=trashed)
         try:
-            res = clean_item(it, roots, usage, caution_ok)
+            res = clean_item(it, roots, usage, caution_ok, excluded)
             ok, reason = True, res.get("note")
             if res.get("freed"):
                 freed += res["freed"]
@@ -1738,15 +1760,7 @@ def do_clean(request, job):
     log_history({"at": now(), "op": "clean", "freed": freed, "trashed": trashed, "items": outcomes})
     # The last scan stays useful: drop what's gone, without a rescan.
     last["items"] = [i for i in last["items"] if i["id"] not in done_ids]
-    tr = trash_summary()
-    last["items"] = [i for i in last["items"] if i.get("kind") != "hostdeck-trash"]
-    if tr["count"]:
-        last["items"].append({"id": "t:all", "section": "system", "kind": "hostdeck-trash", "group": "System",
-                              "title": "Hostdeck trash", "path": TRASH, "display": abbreviate(TRASH),
-                              "size": tr["size"], "safety": "review", "action": "purge",
-                              "detail": "What Hostdeck moved to its trash. Purged %d days after cleaning." % TRASH_DAYS,
-                              "flags": [], "selected": False})
-    last["sections"] = section_totals(last["items"])
+    refresh_trash_item(last)
     last["disks"] = disks()
     last["cleaned_at"] = now()
     write_json(LAST, last)
@@ -1754,7 +1768,7 @@ def do_clean(request, job):
             "failed": sum(1 for o in outcomes if not o["ok"])}
 
 
-def clean_item(it, roots, usage, caution_ok):
+def clean_item(it, roots, usage, caution_ok, excluded=()):
     if it.get("safety") == "caution" and not caution_ok:
         raise Fail("It's marked Caution; confirm Caution items to clean it.")
     action = it.get("action")
@@ -1778,6 +1792,9 @@ def clean_item(it, roots, usage, caution_ok):
         v = violation(p, roots)
         if v:
             raise Fail(v)
+        for ex in excluded:
+            if inside(ex, p) or inside(p, ex):
+                raise Fail("It holds %s, which you asked Hostdeck to skip." % abbreviate(ex))
         who = usage.who(p)
         if who:
             raise Fail("In use by %s." % who)
@@ -1919,6 +1936,7 @@ def main():
                     failed.append({"id": eid, "reason": str(e)})
             if done:
                 log_history({"at": now(), "op": "restore", "items": [{"id": d, "ok": True} for d in done]})
+                update_last_trash()
             out = {"restored": done, "failed": failed, "trash": trash_summary()}
         elif op == "history":
             out = {"entries": history(req.get("limit"))}

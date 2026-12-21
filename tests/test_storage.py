@@ -253,6 +253,26 @@ class StorageTest(unittest.TestCase):
             self.assertFalse(os.path.exists(self.h("Desktop/py/pkg%d/__pycache__" % i)))
             self.assertTrue(os.path.exists(self.h("Desktop/py/pkg%d" % i)))
 
+    def test_excluded_folder_inside_an_item_is_protected(self):
+        write(self.h(".cache/pip/wheels/b"), 2 * MB)
+        self.scan(exclude=[self.h(".cache/pip/http")])
+        pip = self.item(catalog="pm.pip")
+        out = self.clean(pip["id"])
+        self.assertFalse(out["outcomes"][0]["ok"])
+        self.assertIn("skip", out["outcomes"][0]["reason"])
+        self.assertTrue(os.path.exists(self.h(".cache/pip/http/a")))
+
+    def test_trash_item_follows_the_trash(self):
+        self.scan()
+        nm = self.item(path=self.h("Desktop/old-app/node_modules"))
+        self.clean(nm["id"])
+        t = next(i for i in self.s.read_json(self.s.LAST)["items"] if i["kind"] == "hostdeck-trash")
+        self.assertEqual(t["frees"], t["size"])
+        self.assertGreater(t["size"], 0)
+        self.s.restore_entry(self.s.trash_entries()[0]["id"])
+        self.s.update_last_trash()
+        self.assertFalse(any(i["kind"] == "hostdeck-trash" for i in self.s.read_json(self.s.LAST)["items"]))
+
     def test_unknown_ids_are_refused(self):
         self.scan()
         with self.assertRaises(self.s.Fail):

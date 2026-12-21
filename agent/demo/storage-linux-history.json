@@ -1,0 +1,57 @@
+[
+  {
+    "at": 1797681600,
+    "op": "clean",
+    "freed": 0,
+    "trashed": 1200000000,
+    "items": [
+      {
+        "id": "p:4d8eb8de99618fff",
+        "title": "node_modules",
+        "display": "~/Projects/lake-watch/node_modules",
+        "size": 1200000000,
+        "ok": true,
+        "reason": null,
+        "action": "trash",
+        "trash": "1797681600-ab56ce02",
+        "freed": 0,
+        "trashed": 1200000000
+      }
+    ]
+  },
+  {
+    "at": 1797508800,
+    "op": "clean",
+    "freed": 0,
+    "trashed": 2400000000,
+    "items": [
+      {
+        "id": "p:edca158e593795ef",
+        "title": "node_modules",
+        "display": "~/Projects/copper-kite/node_modules",
+        "size": 2400000000,
+        "ok": true,
+        "reason": null,
+        "action": "trash",
+        "trash": "1797508800-ab56ce04",
+        "freed": 0,
+        "trashed": 2400000000
+      }
+    ]
+  },
+  {
+    "at": 1797163200,
+    "op": "purge",
+    "freed": 6000000000,
+    "trashed": 0,
+    "items": [
+      {
+        "title": "target",
+        "display": "~/Projects/ridge/target",
+        "size": 6000000000,
+        "action": "purge",
+        "ok": true
+      }
+    ]
+  }
+]

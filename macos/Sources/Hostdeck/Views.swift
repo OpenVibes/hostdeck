@@ -222,6 +222,13 @@ struct HostDetail: View {
                 case .serverCheck: ServerCheckView()
                 case .packets: PacketsView()
                 case .usb: USBView()
+                case .storage:
+                    if m.os == "linux", let host = m.current {
+                        StorageView(host: host).id(host.id)
+                    } else {
+                        Text("Storage cleaning works on Linux hosts for now.")
+                            .foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
                 }
             }
         }

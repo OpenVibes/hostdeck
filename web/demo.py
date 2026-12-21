@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 import math
 import time
+import shlex
+from pathlib import Path
 
 LINUX_CAPS = "lock unlock volume brightness media open quit-browser awake night dnd profile notify docker services sleep shutdown"
 MAC_CAPS = "lock volume notify media open quit-browser awake services sleep shutdown"
@@ -35,7 +37,7 @@ def status(mac: bool) -> str:
             "os=linux", "host=studio", "distro=Ubuntu 24.04.2 LTS", "kernel=6.8.0-51-generic", "arch=x86_64",
             "desktop=GNOME (wayland)", f"uptime={int(t) % 900000}", f"cpupct={0.18 + busy * 0.3:.3f}",
             "load=2.14 1.87 1.52", "ncpu=16", "mem=32768000 19661000", "swap=8388608 8100000",
-            "disk=1000204886016 412316860416 587888025600",
+            "disk=1000000000000 804000000000 196000000000",
             f"gpu=NVIDIA GeForce RTX 4070, {int(30 + busy * 40)}, 5210, 12282, {int(54 + busy * 14)}, {int(60 + busy * 90)}",
             f"cputemp={int((52 + busy * 16) * 1000)}", "nvmetemp=38850", "fan=1820", "fan=1795",
             "ip=192.168.1.40", "wifi=-48|Home", f"net={int(t * 1_900_000)} {int(t * 420_000)}", "vpn=100.101.102.103",
@@ -126,6 +128,11 @@ USB = json.dumps({"connected": [
 
 def answer(target: str, script: str) -> tuple[bool, str, str]:
     mac = "mac" in target
+    if not mac and script.startswith('cat "$HOME/.cache/hostdeck/storage/job.json"'):
+        return True, "{}", ""
+    if not mac and script.startswith("umask 077;") and "\nexport HOSTDECK_STORAGE=" in script:
+        line = script.rsplit("\nexport HOSTDECK_STORAGE=", 1)[1].splitlines()[0]
+        return True, json.dumps(storage(json.loads(shlex.split(line)[0]))), ""
     if script == "uname -s\n":
         return True, "Darwin\n" if mac else "Linux\n", ""
     if script == "true\n" or script.startswith("uname -sr"):
@@ -139,3 +146,70 @@ def answer(target: str, script: str) -> tuple[bool, str, str]:
     if "\nhd " in script:
         return True, "", ""
     return False, "", "Not available in the demo."
+
+
+def storage(req):
+    def fixture(suffix=""):
+        path = Path(__file__).resolve().parents[1] / f"agent/demo/storage-linux{suffix}.json"
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    op = req["op"]
+    now = int(time.time())
+    result, trash = fixture(), fixture("-trash")
+    shift = now - 7200 - result["scanned_at"]
+    result["scanned_at"] += shift
+    for item in result["items"]:
+        for key in ("last_used", "modified"):
+            if item.get(key):
+                item[key] += shift
+    for entry in trash:
+        entry["trashed"] += shift
+        entry["expires"] += shift
+
+    def summary(entries):
+        return dict(count=len(entries), size=sum(e["size"] for e in entries),
+                    next_purge=min((e["expires"] for e in entries), default=None))
+
+    if op == "result":
+        return result
+    if op == "info":
+        last = {k: result.get(k) for k in ("scanned_at", "took", "total", "sections", "cleaned_at")}
+        return dict(v=1, host=result["host"], home=result["home"], disks=result["disks"], python="3.12.3",
+                    last=last, defaults=result["settings"], caps=dict(docker=True, git=True),
+                    job=None, trash=summary(trash), trash_days=7)
+    if op == "trash":
+        return dict(entries=trash, trash=summary(trash), trash_days=7)
+    if op == "history":
+        history = fixture("-history")[:req.get("limit", 50)]
+        for row in history:
+            row["at"] += shift
+        return dict(entries=history)
+    if op in ("job", "cancel"):
+        return {"job": None}
+    ids = req.get("ids", [])
+    if op == "restore":
+        return dict(restored=[e["id"] for e in trash if e["id"] in ids], failed=[],
+                    trash=summary([e for e in trash if e["id"] not in ids]))
+    if op == "scan":
+        data = dict(items=len(result["items"]), total=result["total"], took=result["took"],
+                    frees=sum(s["frees"] for s in result["sections"]))
+    elif op == "purge":
+        chosen = [e for e in trash if not ids or e["id"] in ids]
+        data = dict(purged=len(chosen), freed=summary(chosen)["size"])
+    elif op == "clean":
+        by_id = {i["id"]: i for i in result["items"]}
+        outcomes = []
+        for iid in ids:
+            if iid not in by_id:
+                continue
+            item = by_id[iid]
+            move = item["action"] == "trash"
+            outcomes.append(dict(id=iid, title=item["title"], display=item.get("display"), size=item["size"],
+                                 action=item["action"], ok=True, reason=None, trash=f"{now}-{len(outcomes):08x}" if move else None,
+                                 freed=0 if move else item["frees"], trashed=item["frees"] if move else 0))
+        data = dict(outcomes=outcomes, freed=sum(i["freed"] for i in outcomes),
+                    trashed=sum(i["trashed"] for i in outcomes), failed=0, missing=[i for i in ids if i not in by_id])
+    else:
+        return {"v": 1, "error": "Unknown storage operation."}
+    return {"job": dict(v=1, id="demo", op=op, state="done", pid=1, started=now, updated=now, finished=now,
+                        phase="done", progress=1, result=data)}

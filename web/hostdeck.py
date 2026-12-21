@@ -32,6 +32,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+if __package__:
+    from . import storage
+else:
+    import storage
+
 VERSION = "0.2.0"
 HERE = Path(__file__).resolve().parent
 AGENT = HERE.parent / "agent"
@@ -68,6 +73,7 @@ def load_config() -> dict:
             "id": str(h.get("id") or uuid.uuid4()),
             "name": str(h.get("name") or h["target"]),
             "target": str(h["target"]),
+            **({"storage": h["storage"]} if isinstance(h.get("storage"), dict) else {}),
             "services": [str(s) for s in h.get("services", []) if str(s).strip()],
             "checks": [{"name": str(c.get("name", "")), "url": str(c.get("url", ""))}
                        for c in h.get("checks", []) if isinstance(c, dict) and c.get("url")],
@@ -123,7 +129,10 @@ def q(s: str) -> str:
 
 def run(target: str, script: str, timeout: float = 15) -> tuple[bool, str, str]:
     if target.startswith("demo-"):
-        import demo  # made-up hosts for screenshots and trying the app
+        if __package__:
+            from . import demo
+        else:
+            import demo
         return demo.answer(target, script)
     if target == "local":
         if WINDOWS:
@@ -171,6 +180,13 @@ def view_script(h: dict, os_name: str, name: str) -> str | None:
     if js.exists():
         return agent_env(h) + "osascript -l JavaScript - <<'HOSTDECK_EOF'\n" + js.read_text() + "\nHOSTDECK_EOF\n"
     return None
+
+
+def storage_script(request: dict) -> str:
+    if request["op"] == "poll":
+        return storage.POLL
+    source = (AGENT / "linux/storage.py").read_text(encoding="utf-8").rstrip()
+    return storage.INSTALL.format(source=source, request=q(json.dumps(request, separators=(",", ":"))))
 
 
 # ---------- host state ----------
@@ -325,6 +341,8 @@ def parse_status(text: str, st: HostState) -> dict:
 TOKEN = secrets.token_urlsafe(24)
 CONFIG_LOCK = threading.Lock()
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
+          "/storage.js": ("storage.js", "text/javascript; charset=utf-8"),
+          "/storage.css": ("storage.css", "text/css; charset=utf-8"),
           "/app.js": ("app.js", "text/javascript; charset=utf-8"),
           "/style.css": ("style.css", "text/css; charset=utf-8"),
           "/icon.svg": ("icon.svg", "image/svg+xml")}
@@ -371,6 +389,20 @@ class Handler(BaseHTTPRequestHandler):
         cfg = load_config()
         return next((h for h in cfg["hosts"] if h["id"] == host_id), None)
 
+    def storage(self, body):
+        h = self.host(body.get("id"))
+        if not h:
+            return self.fail("Unknown host.", 404)
+        try:
+            req = storage.request(body, h)
+        except ValueError as exc:
+            return self.fail(str(exc))
+        os_name, err = detect(h, state(h["id"]))
+        if os_name != "linux":
+            return self.fail(err or "Storage cleaning works on Linux hosts for now.")
+        result = run(h["target"], storage_script(req), 30)
+        return self.send_json(storage.answer(*result, h["target"]))
+
     def do_GET(self):
         url = urlsplit(self.path)
         if url.path in STATIC:
@@ -396,6 +428,12 @@ class Handler(BaseHTTPRequestHandler):
             cfg["version"] = VERSION
             cfg["localOS"] = sys.platform
             return self.send_json(cfg)
+        if url.path == "/api/storage":
+            if qs.get("op") not in storage.READS:
+                return self.fail("Expected a read operation.")
+            if qs.get("limit", "").isdecimal():
+                qs["limit"] = int(qs["limit"])
+            return self.storage(qs)
         h = self.host(qs.get("id"))
         if not h:
             return self.fail("Unknown host.", 404)
@@ -461,6 +499,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail("That is not a valid SSH host.")
             ok, out, err = run(t, "uname -sr; hostname\n", 12)
             return self.send_json({"ok": ok, "out": " · ".join(out.split("\n")).strip(" ·"), "error": err})
+        if url.path == "/api/storage":
+            return self.storage(body)
         if url.path == "/api/action":
             h = self.host(body.get("id"))
             cmd = body.get("command")

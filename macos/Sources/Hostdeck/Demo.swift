@@ -8,6 +8,8 @@ enum Demo {
         guard target.hasPrefix("demo-") else { return nil }
         let mac = target.contains("mac")
         let ok = { (s: String) in SSHResult(out: s, err: "", code: 0) }
+        if !mac, script == AgentScript.storagePoll { return ok("{}") }
+        if !mac, script.hasPrefix("umask 077;") { return storageAnswer(script) }
         if script == AgentScript.detect { return ok(mac ? "Darwin\n" : "Linux\n") }
         if script.contains("hd 'status'") { return ok(mac ? macStatus() : linuxStatus()) }
         if script.contains("Hostdeck health check") { return ok(health(mac: mac)) }
@@ -34,7 +36,7 @@ enum Demo {
         ncpu=16
         mem=32768000 19661000
         swap=8388608 8100000
-        disk=1000204886016 412316860416 587888025600
+        disk=1000000000000 804000000000 196000000000
         gpu=NVIDIA GeForce RTX 4070, \(Int(30 + busy * 40)), 5210, 12282, \(Int(54 + busy * 14)), \(Int(60 + busy * 90))
         cputemp=\(Int((52 + busy * 16) * 1000))
         nvmetemp=38850
@@ -156,4 +158,111 @@ enum Demo {
     }
 
     private static let usb = #"{"connected":[{"bus":"001","dev_num":"004","vendor_id":"046d","product_id":"c548","name":"USB Receiver","manufacturer":"Logitech","product":"USB Receiver","serial":"","speed":"USB 2.0 (480 Mbps)","device_class":"HID (Keyboard/Mouse)","is_hub":false,"port_path":"1-2"},{"bus":"002","dev_num":"002","vendor_id":"0781","product_id":"5583","name":"Ultra Fit","manufacturer":"SanDisk","product":"Ultra Fit","serial":"","speed":"USB 3.0 (5 Gbps)","device_class":"Mass Storage","is_hub":false,"port_path":"2-1"}],"events_24h":[],"checked_at":0}"#
+}
+
+extension Demo {
+    private static func storageAnswer(_ script: String) -> SSHResult {
+        do {
+            guard let line = script.components(separatedBy: "\nexport HOSTDECK_STORAGE=").last?.components(separatedBy: "\n").first else {
+                throw StorageError("Missing demo request.")
+            }
+            let json = String(line.dropFirst().dropLast()).replacingOccurrences(of: "'\\''", with: "'")
+            let request = try JSONDecoder().decode(StorageRequest.self, from: Data(json.utf8))
+            let data = try JSONSerialization.data(withJSONObject: storageData(request))
+            return SSHResult(out: String(decoding: data, as: UTF8.self), err: "", code: 0)
+        } catch {
+            return SSHResult(out: "", err: error.localizedDescription, code: 1)
+        }
+    }
+
+    private static func storageData(_ request: StorageRequest) throws -> [String: Any] {
+        typealias Row = [String: Any]
+        func fixture(_ suffix: String) throws -> Any {
+            let source = AgentFiles.files["demo/storage-linux\(suffix).json"] ?? ""
+            return try JSONSerialization.jsonObject(with: Data(source.utf8))
+        }
+        guard var scan = try fixture("") as? Row, var items = scan["items"] as? [Row],
+              var trash = try fixture("-trash") as? [Row], let date = scan["scanned_at"] as? Int else {
+            throw StorageError("Could not read the demo scan.")
+        }
+        let now = Int(tick)
+        let shift = now - 7200 - date
+        func shiftDates(_ rows: inout [Row], _ keys: [String]) {
+            for i in rows.indices {
+                for key in keys {
+                    if let t = rows[i][key] as? Int { rows[i][key] = t + shift }
+                }
+            }
+        }
+        shiftDates(&items, ["last_used", "modified"])
+        shiftDates(&trash, ["trashed", "expires"])
+        scan["scanned_at"] = date + shift
+        scan["items"] = items
+        func total(_ rows: [Row], _ key: String) -> Int {
+            rows.reduce(0) { $0 + ($1[key] as? Int ?? 0) }
+        }
+        func summary(_ rows: [Row]) -> Row {
+            var result: Row = ["count": rows.count, "size": total(rows, "size"), "next_purge": NSNull()]
+            if let date = rows.compactMap({ $0["expires"] as? Int }).min() { result["next_purge"] = date }
+            return result
+        }
+        let ids = request.ids ?? []
+        let chosen = trash.filter { ids.contains($0["id"] as? String ?? "") }
+        let result: Row
+        switch request.op {
+        case "info":
+            var last = scan.filter { ["scanned_at", "took", "total", "sections"].contains($0.key) }
+            last["cleaned_at"] = NSNull()
+            var info = scan.filter { ["host", "home", "v", "disks"].contains($0.key) }
+            info["last"] = last
+            info["defaults"] = scan["settings"]
+            info["job"] = NSNull()
+            info["trash"] = summary(trash)
+            info["trash_days"] = 7
+            info["python"] = "3.12.3"
+            info["caps"] = ["docker": true, "git": true]
+            return info
+        case "result": return scan
+        case "job", "cancel": return ["job": NSNull()]
+        case "trash": return ["entries": trash, "trash": summary(trash), "trash_days": 7]
+        case "history":
+            var rows = try fixture("-history") as? [Row] ?? []
+            shiftDates(&rows, ["at"])
+            return ["entries": Array(rows.prefix(request.limit ?? 50))]
+        case "restore":
+            let remaining = trash.filter { !ids.contains($0["id"] as? String ?? "") }
+            return ["restored": chosen.compactMap { $0["id"] as? String }, "failed": [], "trash": summary(remaining)]
+        case "scan":
+            result = ["items": items.count, "frees": total(items, "frees"),
+                      "total": scan["total"] ?? 0, "took": scan["took"] ?? 0]
+        case "clean":
+            var outcomes: [Row] = [], missing: [String] = []
+            for id in ids {
+                guard let item = items.first(where: { ($0["id"] as? String) == id }) else {
+                    missing.append(id)
+                    continue
+                }
+                let move = (item["action"] as? String) == "trash"
+                let amount = item["frees"] as? Int ?? 0
+                var row = item.filter { ["id", "title", "size", "action"].contains($0.key) }
+                row["display"] = item["display"] ?? NSNull()
+                row["ok"] = true
+                row["reason"] = NSNull()
+                row["trash"] = NSNull()
+                if move { row["trash"] = "\(now)-" + String(format: "%08x", outcomes.count) }
+                row["freed"] = move ? 0 : amount
+                row["trashed"] = move ? amount : 0
+                outcomes.append(row)
+            }
+            result = ["outcomes": outcomes, "failed": 0, "missing": missing,
+                      "freed": total(outcomes, "freed"), "trashed": total(outcomes, "trashed")]
+        case "purge":
+            let rows = ids.isEmpty ? trash : chosen
+            result = ["purged": rows.count, "freed": total(rows, "size")]
+        default: throw StorageError("Unknown storage operation.")
+        }
+        let job: Row = ["v": 1, "id": "demo", "op": request.op, "state": "done", "pid": 1,
+                        "started": now, "updated": now, "finished": now, "phase": "done", "progress": 1, "result": result]
+        return ["job": job]
+    }
 }

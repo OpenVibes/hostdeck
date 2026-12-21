@@ -61,7 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 /// Development aid: `HOSTDECK_SNAPSHOT=/path/shot.png` saves a picture of the window once
 /// the first status has loaded, then quits. It draws the app's own view, so it needs no
-/// screen-recording permission. HOSTDECK_SNAPSHOT_TAB picks a tab (health, network, usb),
+/// screen-recording permission. HOSTDECK_SNAPSHOT_TAB picks a tab (health, network, usb, storage),
 /// HOSTDECK_SNAPSHOT_HOST a host by name.
 @MainActor
 enum Snapshot {
@@ -78,6 +78,7 @@ enum Snapshot {
             case "health": model.selectedTab = .serverCheck
             case "network": model.selectedTab = .packets
             case "usb": model.selectedTab = .usb
+            case "storage": model.selectedTab = .storage
             default: break
             }
             await model.refreshActiveTab(force: true)

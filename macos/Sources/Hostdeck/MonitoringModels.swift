@@ -7,6 +7,7 @@ enum AppTab: String, CaseIterable, Identifiable {
     case serverCheck = "Health"
     case packets = "Network"
     case usb = "USB"
+    case storage = "Storage"
 
     var id: String { rawValue }
 
@@ -15,6 +16,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .control: return "slider.horizontal.3"
         case .serverCheck: return "server.rack"
         case .packets: return "network"
+        case .storage: return "internaldrive"
         case .usb: return "cable.connector"
         }
     }
