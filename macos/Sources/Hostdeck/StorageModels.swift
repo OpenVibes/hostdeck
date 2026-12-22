@@ -100,6 +100,7 @@ struct StorageRestore: Decodable {
 
 struct StorageNode: Decodable {
     let n: String
+    let p: String?
     let s: Int
     let c: [StorageNode]?
     let other: Bool?

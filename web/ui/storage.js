@@ -51,7 +51,9 @@ function storagePhase(job) {
 
 // Lay each row along the short side while adding a tile improves its worst aspect ratio.
 function storageTiles(nodes, w, h) {
-  const tiles = [], queue = nodes.filter(n => n.s > 0).sort((a, b) => b.s - a.s);
+  // "(other)" always goes last so the big folders lead.
+  const tiles = [], queue = nodes.filter(n => n.s > 0)
+    .sort((a, b) => Number(!!a.other) - Number(!!b.other) || b.s - a.s);
   const scale = w * h / queue.reduce((n, v) => n + v.s, 0);
   let x = 0, y = 0;
   while (queue.length) {
@@ -200,13 +202,31 @@ function createStorage(view, host) {
       ${btn("page", `Trash · ${info.trash.count}`, "trash", page === "trash" ? "on" : "ghost")}
       ${btn("page", "History", "history", page === "history" ? "on" : "ghost")}
       ${btn("settings", "Settings", "", "ghost", busy || running())}</div>
-      ${info.disks.map(d => `<div class="btns"><b>${esc(d.mount)}</b><span class="muted small">${esc(d.device)} · ${esc(d.fs)}</span>
-      <span class="spacer"></span>${size(d.used)} used of ${size(d.size)} · ${size(d.free)} free</div>${bar(d.used / d.size)}`).join("")}
+      ${info.disks.map(diskRow).join("")}
       <div class="btns"><span class="muted">${running() ? esc(storagePhase(job)) : last
         ? `Last scanned ${storageAge(last.scanned_at)} · took ${Math.round(last.took)} s`
         : "Scan folder sizes, build files, caches and models. No file contents leave the host."}</span><span class="spacer"></span>
       ${running() ? btn("cancel", "Cancel", "", "danger", busy) : btn("scan", "Scan", "", "primary", busy)}</div>
       ${running() ? bar(job.progress) : ""}</div>`;
+  }
+  // The disk the scanned folders live on: the longest mount holding the first scan root.
+  function scannedDisk() {
+    const rootPath = result?.map?.[0]?.p;
+    if (!rootPath) return info.disks.length === 1 ? info.disks[0] : null;
+    return info.disks.filter(d => rootPath === d.mount || rootPath.startsWith(d.mount === "/" ? "/" : d.mount + "/"))
+      .sort((a, b) => b.mount.length - a.mount.length)[0] || null;
+  }
+  function diskRow(d) {
+    const scanned = result && d === scannedDisk();
+    const open = scanned ? sum(result.items.filter(i => !blocked(i) && i.action !== "purge")) : 0;
+    const picked = scanned ? Math.min(d.used, sum(chosen().filter(i => i.action !== "purge"))) : 0;
+    const could = Math.max(0, Math.min(d.used, open) - picked);
+    const parts = [[picked, "st-c-picked", "Selected"], [could, "st-c-could", "Could go"],
+      [Math.max(0, d.used - picked - could), "st-c-rest", "Everything else"], [d.free, "st-c-free", "Free"]];
+    return `<div class="st-disk"><div class="btns"><b>${esc(d.mount)}</b><span class="muted small">${esc(d.device)} · ${esc(d.fs)}</span>
+      <span class="spacer"></span><b>${size(d.free)} free of ${size(d.size)}</b></div>
+      <div class="st-diskbar">${parts.map(([n, c, t]) => n > 0 ? `<i class="${c}" style="flex-grow:${n}" title="${t} · ${size(n)}"></i>` : "").join("")}</div>
+      ${scanned ? `<div class="st-legend">${parts.map(([n, c, t]) => `<span><i class="${c}"></i>${t} <b>${size(n)}</b></span>`).join("")}</div>` : ""}</div>`;
   }
   function outcomes(data) {
     const lines = (data.outcomes || data.items || []).map(i => `<div class="${i.ok ? "muted" : "st-warn"}">
@@ -225,10 +245,11 @@ function createStorage(view, host) {
   }
   function summary() {
     return result.sections.map(s => {
-      const list = rows(s.id);
+      const list = rows(s.id), picked = sum(list.filter(i => selected.has(i.id) && !blocked(i)));
       return `<button data-storage="section" data-value="${esc(s.id)}" aria-pressed="${section === s.id}">
-        <span>${esc(s.title)}</span><b>${size(sum(list))}</b>
-        <small>${size(sum(list.filter(i => selected.has(i.id))))} selected</small></button>`;
+        <span class="st-sec-top"><span>${esc(s.title)}</span><small>${list.length}</small></span><b>${size(sum(list))}</b>
+        <small>can be freed</small>${bar(sum(list) ? picked / sum(list) : 0)}
+        <small>${picked ? size(picked) + " selected" : "Nothing selected"}</small></button>`;
     }).join("");
   }
   function row(i) {
@@ -268,22 +289,67 @@ function createStorage(view, host) {
       <span class="spacer"></span>${btn("copy", "Copy", index)}</div></div>`).join("")}</div>` : ""}`;
   }
 
-  function mapCard() {
-    return result.map.length ? `<div class="card"><div class="btns"><b>Space map</b>
-      ${btn("up", "All folders", 0)}${trail.map((n, i) => " / " + btn("up", n.n, i + 1)).join("")}
-      <span class="spacer"></span>${size(trail.at(-1)?.s ?? result.total)}</div>
-      <div class="st-map"></div></div>` : "";
+  const atRoot = () => result.map.length === 1 && !!result.map[0].c;
+  const crumbName = n => n === "~" ? "Home" : n;
+  // Bytes the last scan could free inside a folder: items whose path is the folder or under it.
+  function cleanableUnder(folder) {
+    const prefix = folder.endsWith("/") ? folder : folder + "/";
+    let total = 0;
+    for (const i of result.items) {
+      if (blocked(i) || i.action === "purge") continue;
+      const paths = i.path ? [i.path] : i.paths || [];
+      for (const p of paths) if (p === folder || p.startsWith(prefix)) total += frees(i) / paths.length;
+    }
+    return Math.round(total);
   }
+  function nodePath(node) {
+    if (node.p) return node.p;
+    const base = trail[0]?.p;
+    return base ? [base, ...trail.slice(1).map(n => n.n), node.n].join("/") : node.n;
+  }
+  function shown(p) {
+    const home = result.map.find(n => n.n === "~")?.p;
+    return home && p.startsWith(home) ? "~" + p.slice(home.length) : p;
+  }
+  const share = (n, of) => !of ? "" : n / of >= 0.01 ? ` · ${Math.round(n / of * 100)}%` : " · <1%";
+  function mapCard() {
+    if (!result.map.length) return "";
+    const first = atRoot() ? 1 : 0, here = trail.at(-1)?.s ?? result.total, disk = scannedDisk();
+    const crumbs = [...(first ? [] : [btn("up", "All folders", 0, trail.length ? "st-crumb" : "st-crumb on", !trail.length)]),
+      ...trail.map((n, i) => btn("up", crumbName(n.n), i + 1, i === trail.length - 1 ? "st-crumb on" : "st-crumb", i === trail.length - 1))];
+    return `<div class="card"><div class="btns"><b>Space map</b></div>
+      <div class="btns st-crumbs">${btn("up", "‹", Math.max(first, trail.length - 1), "ghost st-back", trail.length <= first)}
+      ${crumbs.join('<span class="muted">›</span>')}<span class="spacer"></span>
+      <span class="muted">${esc(size(here) + (disk ? share(here, disk.size) + " of disk" : ""))}</span></div>
+      <div class="st-map"></div><div class="st-inspect muted small">${idleLine()}</div></div>`;
+  }
+  function idleLine() {
+    const locked = result.locked_files;
+    return locked?.count ? `Includes ${size(locked.size)} in ${locked.count} files this user can’t remove: counted, not listed.`
+      : "Click a folder to look inside.";
+  }
+  const hues = [190, 220, 140, 280, 30, 250, 340, 55];
   function drawMap() {
     const map = $(".st-map", root);
     if (!map || !map.clientWidth) return;
+    const here = trail.at(-1)?.s ?? result.total;
     tiles = storageTiles(trail.at(-1)?.c || result.map, map.clientWidth, map.clientHeight);
     map.innerHTML = tiles.map(({node, x, y, w, h}, index) => {
-      const label = [...trail, node].map(n => n.n).join("/") + " · " + size(node.s);
-      return `<button data-storage="tile" data-value="${index}" title="${esc(label)}" aria-label="${esc(label)}"
-        ${node.other || !node.c?.length ? "disabled" : ""} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--tile:${node.other ? "#333948" : ["#185762","#354879","#255949","#674465","#685633","#493b77"][index % 6]}">
-        ${w > 52 && h > 21 ? `<b>${esc(node.n)}</b>${h > 42 ? `<small>${size(node.s)}</small>` : ""}` : ""}</button>`;
+      const p = nodePath(node), go = node.other ? 0 : cleanableUnder(p);
+      const label = (node.other ? "Smaller folders and files" : shown(p)) + " · " + size(node.s) + share(node.s, here) + " of this folder"
+        + (go ? ` · ${size(go)} can go` : "");
+      const opens = !node.other && node.c?.length;
+      return `<button data-storage="tile" data-value="${index}" data-info="${esc(label)}" aria-label="${esc(label)}"
+        class="${node.other ? "other" : ""}" ${opens ? "" : "disabled"}
+        style="left:${x + 2}px;top:${y + 2}px;width:${Math.max(0, w - 4)}px;height:${Math.max(0, h - 4)}px;--h:${hues[index % hues.length]}">
+        ${w > 56 && h > 24 ? `<span class="st-lab"><b>${esc(node.other ? "Other" : node.n)}</b>${h > 44 ? `<small>${size(node.s)}</small>` : ""}</span>` : ""}
+        ${go && w > 110 && h > 72 ? `<em>✦ ${size(go)} can go</em>` : ""}</button>`;
     }).join("");
+    map.onmouseover = e => {
+      const t = e.target.closest("button[data-info]");
+      if (t) $(".st-inspect", root).textContent = t.dataset.info;
+    };
+    map.onmouseleave = () => { $(".st-inspect", root).textContent = idleLine(); };
   }
   function totals(items) {
     const trash = sum(items.filter(i => i.action === "trash"));
@@ -310,7 +376,7 @@ function createStorage(view, host) {
     const overview = page === "overview";
     root.innerHTML = (info ? header() : "") + (error ? `<div class="banner err">${esc(error)} ${btn("retry", "Retry")}</div>` : "")
       + notice() + (!info ? busy ? "Loading storage…" : "" : !overview ? otherPage() : !result ? "" :
-        `<div class="st-grid">${summary()}</div>${list()}${mapCard()}${hints()}<div class="st-footer btns">${footer()}</div>`);
+        `${mapCard()}<div class="st-grid">${summary()}</div>${list()}${hints()}<div class="st-footer btns">${footer()}</div>`);
     const map = $(".st-map", root);
     if (map) observer.observe(map);
   }

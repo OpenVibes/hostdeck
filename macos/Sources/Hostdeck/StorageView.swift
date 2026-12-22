@@ -90,16 +90,7 @@ struct StorageView: View {
             }
             .disabled(store.busy)
             ForEach(info.disks, id: \.mount) { disk in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text(disk.mount).fontWeight(.semibold)
-                        Text("\(disk.device) · \(disk.fs)").foregroundStyle(.secondary)
-                        Spacer()
-                        Text("\(storageSize(disk.used)) used of \(storageSize(disk.size)) · \(storageSize(disk.free)) free")
-                            .monospacedDigit()
-                    }
-                    ProgressView(value: Double(disk.used), total: Double(max(1, disk.size)))
-                }
+                diskRow(disk, scanned: disk.mount == scannedDisk(info)?.mount)
             }
             HStack {
                 if let last = info.last {
@@ -120,8 +111,72 @@ struct StorageView: View {
         }
     }
 
+    /// The disk the scanned folders live on: the longest mount that holds the first scan root.
+    private func scannedDisk(_ info: StorageInfo) -> StorageInfo.Disk? {
+        guard let root = store.scan?.map?.first?.p else { return info.disks.count == 1 ? info.disks.first : nil }
+        return info.disks
+            .filter { root == $0.mount || root.hasPrefix($0.mount == "/" ? "/" : $0.mount + "/") }
+            .max { $0.mount.count < $1.mount.count }
+    }
+
+    private func diskRow(_ disk: StorageInfo.Disk, scanned: Bool) -> some View {
+        let total = Double(max(1, disk.size))
+        let open = store.items.filter { !$0.blocked && $0.action != "purge" }.reduce(0) { $0 + $1.amount }
+        let chosen = StorageTotals(store.chosen)
+        let picked = scanned ? min(disk.used, chosen.now + chosen.later) : 0
+        let could = scanned ? max(0, min(disk.used, open) - picked) : 0
+        let rest = max(0, disk.used - picked - could)
+        let parts: [(Int, Color, String)] = [
+            (picked, .accentColor, "Selected"),
+            (could, .green, "Could go"),
+            (rest, .secondary.opacity(0.55), "Everything else"),
+            (disk.free, .secondary.opacity(0.15), "Free"),
+        ]
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(disk.mount).fontWeight(.semibold)
+                Text("\(disk.device) · \(disk.fs)").foregroundStyle(.secondary)
+                Spacer()
+                Text("\(storageSize(disk.free)) free of \(storageSize(disk.size))")
+                    .font(.callout.weight(.medium)).monospacedDigit()
+            }
+            GeometryReader { proxy in
+                HStack(spacing: 2) {
+                    ForEach(parts.indices, id: \.self) { i in
+                        let width = proxy.size.width * CGFloat(Double(parts[i].0) / total)
+                        if width >= 1 {
+                            Rectangle().fill(parts[i].1).frame(width: max(2, width - 2))
+                                .help("\(parts[i].2) · \(storageSize(parts[i].0))")
+                        }
+                    }
+                }
+                .frame(width: proxy.size.width, alignment: .leading)
+                .clipShape(RoundedRectangle(cornerRadius: 5))
+                .animation(.easeOut(duration: 0.25), value: picked)
+            }
+            .frame(height: 12)
+            if scanned, store.scan != nil {
+                HStack(spacing: 14) {
+                    ForEach(parts.indices, id: \.self) { i in
+                        HStack(spacing: 5) {
+                            Circle().fill(parts[i].1).frame(width: 8, height: 8)
+                            Text(parts[i].2).foregroundStyle(.secondary)
+                            Text(storageSize(parts[i].0)).monospacedDigit()
+                        }
+                    }
+                }
+                .font(.caption)
+            }
+        }
+    }
+
     @ViewBuilder
     private func overview(_ scan: StorageScan) -> some View {
+        if let nodes = scan.map, !nodes.isEmpty {
+            StorageMap(roots: nodes, items: store.items,
+                       disk: store.info.flatMap(scannedDisk)?.size, locked: scan.locked_files)
+                .id(scan.scanned_at)
+        }
         let sections = scan.sections ?? []
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 10)], spacing: 10) {
             ForEach(sections) { section in
@@ -130,13 +185,6 @@ struct StorageView: View {
         }
         if let section = sections.first(where: { $0.id == store.section }) {
             StorageList(store: store, section: section)
-        }
-        if let nodes = scan.map, !nodes.isEmpty {
-            StorageMap(roots: nodes).id(scan.scanned_at)
-        }
-        if let locked = scan.locked_files, locked.count > 0 {
-            Text("\(locked.count) locked files · \(storageSize(locked.size)) counted only")
-                .font(.caption).foregroundStyle(.secondary)
         }
         if let hints = scan.hints, !hints.isEmpty {
             Card(title: "Needs sudo", icon: "lock") {
@@ -165,9 +213,23 @@ struct StorageView: View {
         let active = store.section == section.id
         return Button { store.section = section.id } label: {
             VStack(alignment: .leading, spacing: 5) {
-                Text(section.title).font(.callout.weight(.medium))
+                HStack {
+                    Text(section.title).font(.callout.weight(.medium))
+                    Spacer()
+                    Text("\(rows.count)").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                }
                 Text(storageSize(total)).font(.title2.weight(.semibold)).monospacedDigit()
-                Text("\(storageSize(chosen)) selected").font(.caption).foregroundStyle(.secondary)
+                Text("can be freed").font(.caption).foregroundStyle(.secondary)
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.secondary.opacity(0.18))
+                        Capsule().fill(Color.accentColor)
+                            .frame(width: total > 0 ? proxy.size.width * CGFloat(Double(chosen) / Double(total)) : 0)
+                    }
+                }
+                .frame(height: 4)
+                Text(chosen > 0 ? "\(storageSize(chosen)) selected" : "Nothing selected")
+                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
