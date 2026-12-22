@@ -49,12 +49,19 @@ It works in every direction SSH does:
 - **Health tab.** Your services and checks (HTTP, TCP port, systemd, launchd), who is logged in right now and from where, recent logins and failed SSH attempts, failed units, whether a restart is pending, and what is using the CPU and GPU, grouped by container or service.
 - **Network tab (Linux).** Per-interface traffic, listening ports and the processes behind them. With the optional monitor: Wi-Fi signal over 24 hours and a log of internet outages. The Mac app can also take a short packet capture (needs `tcpdump` with capture rights on the host).
 - **USB tab.** What's plugged in, with speeds and classes, and (on Linux) a 24-hour connect and disconnect log.
+- **Storage tab (Linux hosts; Mac app and web client so far).** A scan finds what takes space and what can go: build folders in old projects (`node_modules`, `target`, `.venv`, `build`… for about 90 kinds of project), developer caches (npm, bun, pip, uv, Cargo, Gradle, Go, Hugging Face…), AI models (Ollama, Hugging Face, loose model files) with the apps that use them, Docker images and build cache, app caches and large files, plus a map of the disk. Anything a running process, service, timer or container uses is marked and left alone. Caches are deleted; project folders, models and large files go to a trash on the host for 7 days, so you can put them back. Space only `sudo` can free is shown as commands to copy, never run. Details in [docs/STORAGE.md](docs/STORAGE.md).
 - **Media.** Play, pause, next and previous for whatever is playing: any MPRIS player on Linux (Spotify, browsers, VLC…), Music or Spotify on a Mac.
 - **Containers and services.** Start, stop and restart Docker containers, `systemctl --user` and system units, and launchd jobs.
 - **Menu bar panel** (Mac app): the selected host's stats and the most-used controls without opening the window.
 - **Demo hosts.** Add a host with the target `demo-linux` or `demo-mac` to try everything without a server.
 
 <table>
+<tr>
+<td colspan="2"><img src="docs/images/mac-storage.jpg" alt="Storage tab: sections, project folders and what cleaning frees"></td>
+</tr>
+<tr>
+<td colspan="2" align="center">Storage: what takes space, what is in use, what cleaning frees</td>
+</tr>
 <tr>
 <td><img src="docs/images/mac-health.jpg" alt="Health tab: services, sessions, logins and processes"></td>
 <td><img src="docs/images/mac-macos-host.jpg" alt="Controlling a Mac from Hostdeck"></td>
@@ -154,6 +161,7 @@ The Mac app and the web client share one hosts file, so hosts you add in one sho
 | Health tab | ✓ | ✓ | |
 | Network tab | ✓ | | |
 | USB tab | ✓ (with event log) | ✓ | |
+| Storage tab (scan and clean) | ✓ | not yet | |
 
 **Linux:** any systemd distro. Desktop controls are tuned for GNOME on Wayland or X11 and use standard tools (`wpctl`, `pactl` or `amixer` for sound; MPRIS over D-Bus for media; `loginctl` for lock), so most of them work on KDE and others too. The agent needs `bash` and `python3` for the Health, Network and USB tabs; `jq` is used if present.
 
@@ -177,6 +185,8 @@ The Mac app and the web client share one hosts file, so hosts you add in one sho
 3. A button runs the same script with another line, such as `hd volume 40` or `hd docker restart jellyfin`. Arguments are shell-quoted on the client.
 4. The Health, Network and USB tabs pipe a small Python script (Linux) or JavaScript for Automation (macOS) the same way, and get JSON back.
 5. SSH connections are reused (`ControlMaster`, kept for two minutes), so refreshing every few seconds is cheap.
+
+The Storage tab is the one exception to "never written to disk": a scan can take minutes, so the client writes `storage.py` to `~/.cache/hostdeck/storage/` (mode 700) and it runs there in the background at low priority, keeping its progress and last result beside it; the trash lives in `~/.local/share/hostdeck/trash`. Clients only ever send the ids of items from the last scan, and the host checks every item again (still there, unchanged, not in use, inside the scanned folders) before it removes anything.
 
 Nothing is installed on the hosts and nothing listens on them besides `sshd`. Removing Hostdeck from a host means removing it from your hosts list.
 
@@ -239,7 +249,7 @@ If you want to reach your machines away from home, put them on a private network
 ## Project layout
 
 ```
-agent/linux/     control.sh, health.py, network.py, usb.py   (piped to Linux hosts)
+agent/linux/     control.sh, health.py, network.py, usb.py, storage.py   (piped to Linux hosts)
 agent/macos/     control.sh, health.js, usb.js               (piped to Mac hosts)
 android/         the Kotlin + Jetpack Compose Android app and build.sh
 ios/             the Swift + SwiftUI iOS and iPadOS app (Hostdeck.xcodeproj, pure-Swift SSH2) and build.sh
