@@ -201,6 +201,60 @@
     }
     requestAnimationFrame(tick);
   }
+  // Storage mock: ticking items moves the disk bar and the totals; Clean plays the result.
+  const stMock = document.getElementById("st-mock");
+  if (stMock) {
+    const DISK = 1000, USED = 804, OTHER_CAN = 9.5;
+    const boxes = [...stMock.querySelectorAll("input[data-gb]")];
+    const clean = document.getElementById("st-clean");
+    const sum = document.getElementById("st-sum");
+    const free = document.getElementById("st-free");
+    const bar = { pick: document.getElementById("st-pick"), could: document.getElementById("st-could"), rest: document.getElementById("st-rest") };
+    const fmt = (gb) => `${gb >= 100 ? Math.round(gb) : gb.toFixed(1)} GB`;
+    let freed = 0;
+    function update() {
+      const live = boxes.filter((b) => !b.closest("li").classList.contains("gone"));
+      const pick = live.filter((b) => b.checked);
+      const now = pick.filter((b) => b.dataset.act === "now").reduce((n, b) => n + +b.dataset.gb, 0);
+      const later = pick.filter((b) => b.dataset.act === "trash").reduce((n, b) => n + +b.dataset.gb, 0);
+      const all = live.reduce((n, b) => n + +b.dataset.gb, 0) + OTHER_CAN;
+      const used = USED - freed;
+      bar.pick.style.width = `${(now + later) / DISK * 100}%`;
+      bar.could.style.width = `${(all - now - later) / DISK * 100}%`;
+      bar.rest.style.width = `${(used - all) / DISK * 100}%`;
+      free.textContent = fmt(DISK - used);
+      sum.textContent = pick.length ? `Frees ${fmt(now)} now · ${fmt(later)} to trash` : "Tick what can go";
+      clean.disabled = !pick.length;
+      clean.textContent = pick.length ? `Clean ${fmt(now + later)}` : "Clean";
+    }
+    boxes.forEach((b) => b.addEventListener("change", update));
+    clean.addEventListener("click", () => {
+      const pick = boxes.filter((b) => b.checked && !b.closest("li").classList.contains("gone"));
+      const gb = pick.reduce((n, b) => n + +b.dataset.gb, 0);
+      pick.forEach((b, i) => setTimeout(() => {
+        b.closest("li").classList.add("gone");
+        b.checked = false;
+      }, reduce ? 0 : i * 140));
+      setTimeout(() => {
+        freed += gb;
+        pick.forEach((b) => { b.closest("li").hidden = true; });
+        update();
+        sum.textContent = `Freed ${fmt(gb)} · trash keeps the rest for 7 days`;
+        free.parentElement.classList.add("up");
+        if (boxes.every((b) => b.closest("li").hidden)) {
+          // Everything went: put the demo back after a pause so it can be played again.
+          setTimeout(() => {
+            freed = 0;
+            boxes.forEach((b) => { const li = b.closest("li"); li.hidden = false; li.classList.remove("gone"); });
+            free.parentElement.classList.remove("up");
+            update();
+          }, 3500);
+        }
+      }, reduce ? 0 : pick.length * 140 + 350);
+    });
+    update();
+  }
+
   // Start after first paint so the canvas never delays it.
   if (window.requestIdleCallback) requestIdleCallback(() => requestAnimationFrame(tick));
   else setTimeout(() => requestAnimationFrame(tick), 200);
