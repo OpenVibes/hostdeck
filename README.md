@@ -225,7 +225,7 @@ Both clients keep hosts in `~/.config/hostdeck/hosts.json` (set `HOSTDECK_CONFIG
 
 Hostdeck works without these. Each is one script, and each says how to undo it.
 
-- **`helpers/linux/install-monitor.sh`** (no sudo): a small `systemd --user` service that samples temperatures, network totals, Wi-Fi signal and battery every few seconds, checks every 15 seconds whether the internet is reachable (a plain TCP connect to 1.1.1.1, 8.8.8.8 or 9.9.9.9), and keeps 24 hours. With it the Health tab shows thermal history, time above 90 °C and a battery card (charge, charging, power draw, health, 24-hour chart), and the Network tab shows daily totals and a Wi-Fi and internet card: signal history and every outage, marked as "Wi-Fi dropped" or "Wi-Fi up, no internet". Run it again to update an installed monitor.
+- **`helpers/linux/install-monitor.sh`** (no sudo): a small `systemd --user` service that samples temperatures, network totals, Wi-Fi signal and battery every few seconds, checks every 15 seconds whether the internet is reachable (a plain TCP connect to 1.1.1.1, 8.8.8.8 or 9.9.9.9), and keeps 24 hours. With it the Health tab shows thermal history (the average, with a faint band up to the hottest reading), time above 90 °C and a battery card (charge, charging, power draw, health, 24-hour chart), and the Network tab shows daily totals and a Wi-Fi and internet card: signal history and every outage, marked as "Wi-Fi dropped" or "Wi-Fi up, no internet". Run it again to update an installed monitor.
 
   ```bash
   sh helpers/linux/install-monitor.sh

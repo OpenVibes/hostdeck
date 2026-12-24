@@ -148,7 +148,7 @@ public enum Demo {
                 let dbm = -48 - 6 * (sin(Double(i) / 11) + 1) - (i > 230 && i < 240 ? 18 : 0)
                 let rx = Int(600_000 + 2_400_000 * (sin(Double(i) / 14) + 1) / 2)
                 let tx = Int(150_000 + 550_000 * (cos(Double(i) / 19) + 1) / 2)
-                hist.append(#"{"ts":\#(ts),"ts_start":\#(ts - 240),"rx_bps":\#(rx),"tx_bps":\#(tx),"rx_b":0,"tx_b":0,"cpu_t":\#(String(format: "%.1f", c)),"gpu_t":\#(String(format: "%.1f", c - 6)),"wifi_dbm":\#(Int(dbm)),"inet_ok":20,"inet_fail":0,"bat":\#(bat),"ac":\#(!unplugged),"chg":\#(charging)}"#)
+                hist.append(#"{"ts":\#(ts),"ts_start":\#(ts - 240),"rx_bps":\#(rx),"tx_bps":\#(tx),"rx_b":0,"tx_b":0,"cpu_t":\#(String(format: "%.1f", c + 7 + 5 * sin(Double(i) / 3))),"gpu_t":\#(String(format: "%.1f", c - 3)),"cpu_avg":\#(String(format: "%.1f", c)),"gpu_avg":\#(String(format: "%.1f", c - 6)),"wifi_dbm":\#(Int(dbm)),"inet_ok":20,"inet_fail":0,"bat":\#(bat),"ac":\#(!unplugged),"chg":\#(charging)}"#)
             }
         }
         return #"{"daemon_running":\#(!mac),"started_at":\#(now - 86400),"updated_at":\#(now),"primary_iface":"wlan0","thermal":{"cpu":\#(cpuThermal),"gpu":\#(gpuThermal)},"net":{"primary":\#(primaryNet),"tailscale":\#(tsNet)},"history":[\#(hist.joined(separator: ","))]\#(mac ? "" : extras(now))}"#

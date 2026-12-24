@@ -172,6 +172,56 @@ struct ServerCheckView: View {
 
 // MARK: - 90°C+ Continuous Thermal Monitor
 
+/// One sensor on the 24-hour chart: a faint band up to the hottest reading, and the average as the line.
+@ChartContentBuilder
+private func temperatureMarks(
+    _ history: [HistoryPoint], sensor: String, color: Color,
+    peak: KeyPath<HistoryPoint, Double?>, avg: KeyPath<HistoryPoint, Double?>
+) -> some ChartContent {
+    ForEach(history) { pt in
+        if let hi = pt[keyPath: peak], let mid = pt[keyPath: avg] {
+            AreaMark(
+                x: .value("Time", pt.date),
+                yStart: .value("Average °C", mid),
+                yEnd: .value("Peak °C", hi),
+                series: .value("Series", "\(sensor) band")
+            )
+            .foregroundStyle(color.opacity(0.13))
+            .interpolationMethod(.monotone)
+        }
+    }
+    ForEach(history) { pt in
+        if let hi = pt[keyPath: peak] {
+            LineMark(
+                x: .value("Time", pt.date),
+                y: .value("Peak °C", hi),
+                series: .value("Series", "\(sensor) peak")
+            )
+            .foregroundStyle(color.opacity(0.3))
+            .lineStyle(StrokeStyle(lineWidth: 1))
+            .interpolationMethod(.monotone)
+        }
+    }
+    ForEach(history) { pt in
+        if let mid = pt[keyPath: avg] {
+            LineMark(
+                x: .value("Time", pt.date),
+                y: .value("Average °C", mid),
+                series: .value("Series", "\(sensor) average")
+            )
+            .foregroundStyle(color)
+            .lineStyle(StrokeStyle(lineWidth: 2))
+            .interpolationMethod(.monotone)
+        }
+    }
+}
+
+private func temperatureCaption(_ history: [HistoryPoint]) -> String {
+    history.contains { $0.cpuAvg != nil || $0.gpuAvg != nil }
+        ? "Solid line: average. Faint: hottest reading."
+        : "Hottest readings only. Averages need the latest monitor on this host."
+}
+
 private struct Thermal90Card: View {
     let monitor: MonitorDump
 
@@ -194,29 +244,13 @@ private struct Thermal90Card: View {
                             .annotation(position: .top, alignment: .trailing) {
                                 Text("90°C").font(.caption2).foregroundStyle(.red)
                             }
-                        ForEach(monitor.history) { pt in
-                            if let ct = pt.cpuT {
-                                LineMark(
-                                    x: .value("Time", pt.date),
-                                    y: .value("CPU °C", ct),
-                                    series: .value("Sensor", "CPU")
-                                )
-                                .foregroundStyle(.blue)
-                                .interpolationMethod(.monotone)
-                            }
-                            if let gt = pt.gpuT {
-                                LineMark(
-                                    x: .value("Time", pt.date),
-                                    y: .value("GPU °C", gt),
-                                    series: .value("Sensor", "GPU")
-                                )
-                                .foregroundStyle(.orange)
-                                .interpolationMethod(.monotone)
-                            }
-                        }
+                        temperatureMarks(monitor.history, sensor: "GPU", color: .orange, peak: \.gpuT, avg: \.gpuAvg)
+                        temperatureMarks(monitor.history, sensor: "CPU", color: .blue, peak: \.cpuT, avg: \.cpuAvg)
                     }
                     .chartYScale(domain: 20...105)
                     .frame(height: 150)
+                    Text(temperatureCaption(monitor.history))
+                        .font(.caption2).foregroundStyle(.secondary)
                 }
                 .padding(.top, 4)
             }

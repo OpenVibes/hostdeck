@@ -255,8 +255,12 @@ data class HostStatus(
 data class HistoryPoint(
     val ts: Double,
     val tsStart: Double,
+    /** Hottest reading in the span. */
     val cpuTemp: Double?,
     val gpuTemp: Double?,
+    /** Average over the span; null from monitors older than averages. */
+    val cpuAvg: Double?,
+    val gpuAvg: Double?,
     val wifiDbm: Double?,
     val batteryPct: Double?,
     val ac: Boolean,

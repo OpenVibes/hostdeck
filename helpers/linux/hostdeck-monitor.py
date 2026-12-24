@@ -107,6 +107,23 @@ def read_gpu_temp():
     return None
 
 
+def add_temp(bucket: dict, name: str, temp):
+    """Adds one reading to a minute bucket: `<name>_t` keeps the hottest, sum and n give the average."""
+    peak = f"{name}_t"
+    bucket.setdefault(peak, None)
+    if temp is None:
+        return
+    bucket[peak] = round(temp, 1) if bucket[peak] is None else max(bucket[peak], round(temp, 1))
+    bucket[f"{name}_sum"] = round(bucket.get(f"{name}_sum", 0.0) + temp, 1)
+    bucket[f"{name}_n"] = bucket.get(f"{name}_n", 0) + 1
+
+
+def avg_temp(chunk: list, name: str):
+    """Average over several minute buckets, or None if they were saved before averages existed."""
+    n = sum(b.get(f"{name}_n", 0) for b in chunk)
+    return round(sum(b.get(f"{name}_sum", 0.0) for b in chunk) / n, 1) if n else None
+
+
 def top_cpu_service() -> str:
     try:
         r = subprocess.run(
@@ -116,7 +133,9 @@ def top_cpu_service() -> str:
         if r.returncode == 0:
             for line in r.stdout.splitlines():
                 parts = line.split()
-                if len(parts) >= 2:
+                # `ps` lists itself, and a process that has only just started reads as
+                # several hundred percent, so it would nearly always look like the culprit.
+                if len(parts) >= 2 and parts[1] != "ps":
                     return f"{parts[1]} ({parts[0]}%)"
     except Exception:
         pass
@@ -569,6 +588,8 @@ def dump_summary():
             "tx_b": sum(c.get("tx_b", 0) for c in chunk),
             "cpu_t": round(max(cpu_vals), 1) if cpu_vals else None,
             "gpu_t": round(max(gpu_vals), 1) if gpu_vals else None,
+            "cpu_avg": avg_temp(chunk, "cpu"),
+            "gpu_avg": avg_temp(chunk, "gpu"),
             "wifi_dbm": round(sum(c.get("sig_sum", 0.0) for c in chunk) / sig_n, 1) if sig_n else None,
             "wifi_min_dbm": min(sig_mins) if sig_mins else None,
             "inet_ok": sum(c.get("inet_ok", 0) for c in chunk) if has_inet else None,
@@ -757,10 +778,6 @@ def run_daemon():
             b["ts_tx_b"] += t_dtx
             b["rx_peak"] = max(b["rx_peak"], round(p_rx_bps, 1))
             b["tx_peak"] = max(b["tx_peak"], round(p_tx_bps, 1))
-            if cpu_t is not None:
-                b["cpu_t"] = max(b["cpu_t"], round(cpu_t, 1)) if b.get("cpu_t") is not None else round(cpu_t, 1)
-            if gpu_t is not None:
-                b["gpu_t"] = max(b["gpu_t"], round(gpu_t, 1)) if b.get("gpu_t") is not None else round(gpu_t, 1)
         else:
             buckets.append({
                 "ts": minute_ts,
@@ -770,10 +787,10 @@ def run_daemon():
                 "ts_tx_b": t_dtx,
                 "rx_peak": round(p_rx_bps, 1),
                 "tx_peak": round(p_tx_bps, 1),
-                "cpu_t": round(cpu_t, 1) if cpu_t is not None else None,
-                "gpu_t": round(gpu_t, 1) if gpu_t is not None else None,
             })
         b = buckets[-1]
+        add_temp(b, "cpu", cpu_t)
+        add_temp(b, "gpu", gpu_t)
 
         # 4. Wi-Fi signal, link and network name
         w_iface = wifi_iface()

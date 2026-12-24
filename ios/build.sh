@@ -6,7 +6,7 @@
 #   ./build.sh ios-sim   # builds for iOS Simulator (-sdk iphonesimulator)
 set -e
 cd "$(dirname "$0")"
-VERSION=0.2.0
+VERSION=0.3.0
 MODE="${1:-ios}"
 
 python3 gen-agent.py

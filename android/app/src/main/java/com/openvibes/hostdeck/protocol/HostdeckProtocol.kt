@@ -34,7 +34,7 @@ class FileAgentLoader(private val agentRoot: File) : AgentLoader {
 }
 
 object HostdeckProtocol {
-    const val VERSION = "0.2.0"
+    const val VERSION = "0.3.0"
 
     val COMMANDS: Map<String, Int> = mapOf(
         "volume" to 1,
@@ -421,6 +421,8 @@ object HostdeckProtocol {
                         tsStart = p.optNullableDouble("ts_start") ?: ts,
                         cpuTemp = p.optNullableDouble("cpu_t"),
                         gpuTemp = p.optNullableDouble("gpu_t"),
+                        cpuAvg = p.optNullableDouble("cpu_avg"),
+                        gpuAvg = p.optNullableDouble("gpu_avg"),
                         wifiDbm = p.optNullableDouble("wifi_dbm"),
                         batteryPct = p.optNullableDouble("bat"),
                         ac = p.optBoolean("ac", false),

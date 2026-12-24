@@ -134,7 +134,7 @@ enum Demo {
                 let bat = i < 150 ? 100 : (unplugged ? 100 - (i - 150) : min(100, 50 + (i - 200)))
                 let charging = !unplugged && bat < 100
                 let dbm = -48 - 6 * (sin(Double(i) / 11) + 1) - (i > 230 && i < 240 ? 18 : 0)
-                hist.append(#"{"ts":\#(ts),"ts_start":\#(ts - 240),"rx_bps":\#(200000 + i * 900),"tx_bps":\#(40000 + i * 200),"rx_b":0,"tx_b":0,"cpu_t":\#(c),"gpu_t":\#(c - 6),"wifi_dbm":\#(Int(dbm)),"inet_ok":20,"inet_fail":0,"bat":\#(bat),"ac":\#(!unplugged),"chg":\#(charging)}"#)
+                hist.append(#"{"ts":\#(ts),"ts_start":\#(ts - 240),"rx_bps":\#(200000 + i * 900),"tx_bps":\#(40000 + i * 200),"rx_b":0,"tx_b":0,"cpu_t":\#(c + 7 + 5 * sin(Double(i) / 3)),"gpu_t":\#(c - 3),"cpu_avg":\#(c),"gpu_avg":\#(c - 6),"wifi_dbm":\#(Int(dbm)),"inet_ok":20,"inet_fail":0,"bat":\#(bat),"ac":\#(!unplugged),"chg":\#(charging)}"#)
             }
         }
         let monitor = #"{"daemon_running":\#(!mac),"started_at":\#(now - 86400),"updated_at":\#(now),"primary_iface":"wlan0","thermal":{"cpu":\#(thermal),"gpu":\#(thermal)},"net":{"primary":\#(net),"tailscale":\#(net)},"history":[\#(hist.joined(separator: ","))]\#(mac ? "" : extras(now))}"#

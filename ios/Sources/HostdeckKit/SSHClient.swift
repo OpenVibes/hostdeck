@@ -215,7 +215,7 @@ final class POSIXSocket: @unchecked Sendable {
 // MARK: - Pure-Swift SSH-2 Client Connection (RFC 4253 + 4252 + 4254 + 8731)
 
 public final class SSHConnection: @unchecked Sendable {
-    public static let clientVersion = "SSH-2.0-Hostdeck_0.2.0"
+    public static let clientVersion = "SSH-2.0-Hostdeck_0.3.0"
 
     private let target: ParsedTarget
     private let socket: POSIXSocket

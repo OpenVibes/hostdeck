@@ -27,5 +27,7 @@ UNIT
 export XDG_RUNTIME_DIR="/run/user/$(id -u)"
 export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
 systemctl --user daemon-reload
-systemctl --user enable --now hostdeck-monitor.service
+systemctl --user enable hostdeck-monitor.service
+# restart, not `enable --now`: that leaves an older copy running when this updates it
+systemctl --user restart hostdeck-monitor.service
 systemctl --user is-active hostdeck-monitor.service

@@ -37,7 +37,7 @@ if __package__:
 else:
     import storage
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 HERE = Path(__file__).resolve().parent
 AGENT = HERE.parent / "agent"
 UI = HERE / "ui"

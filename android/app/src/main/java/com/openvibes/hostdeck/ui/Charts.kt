@@ -89,34 +89,33 @@ fun Temperature24hChart(
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f),
             )
 
-            // GPU temperature line (Lime)
-            val gpuPts = history.filter { it.gpuTemp != null }
-            if (gpuPts.size >= 2) {
-                val gpuPath = Path()
-                gpuPts.forEachIndexed { idx, p ->
-                    val px = xOf(p.ts)
-                    val py = yOf(p.gpuTemp ?: 0.0)
-                    if (idx == 0) gpuPath.moveTo(px, py) else gpuPath.lineTo(px, py)
+            fun pathOf(points: List<Offset>) = Path().apply {
+                points.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) }
+            }
+            fun offsets(pts: List<HistoryPoint>, valueOf: (HistoryPoint) -> Double?) =
+                pts.mapNotNull { p -> valueOf(p)?.let { Offset(xOf(p.ts), yOf(it)) } }
+
+            // Average as the line, with a faint band up to the hottest reading.
+            fun sensor(color: Color, peak: (HistoryPoint) -> Double?, avg: (HistoryPoint) -> Double?) {
+                val both = history.filter { peak(it) != null && avg(it) != null }
+                if (both.size >= 2) {
+                    val band = pathOf(offsets(both, peak) + offsets(both, avg).reversed())
+                    band.close()
+                    drawPath(path = band, color = color.copy(alpha = 0.13f))
                 }
                 drawPath(
-                    path = gpuPath,
-                    color = HdColors.Lime,
+                    path = pathOf(offsets(history, peak)),
+                    color = color.copy(alpha = 0.35f),
+                    style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+                drawPath(
+                    path = pathOf(offsets(history, avg)),
+                    color = color,
                     style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
             }
-
-            // CPU temperature line (Cyan)
-            val cpuPath = Path()
-            cpuPts.forEachIndexed { idx, p ->
-                val px = xOf(p.ts)
-                val py = yOf(p.cpuTemp ?: 0.0)
-                if (idx == 0) cpuPath.moveTo(px, py) else cpuPath.lineTo(px, py)
-            }
-            drawPath(
-                path = cpuPath,
-                color = HdColors.Cyan,
-                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
+            sensor(HdColors.Lime, { it.gpuTemp }, { it.gpuAvg })
+            sensor(HdColors.Cyan, { it.cpuTemp }, { it.cpuAvg })
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -126,7 +125,16 @@ fun Temperature24hChart(
                     withStyle(SpanStyle(color = HdColors.Cyan)) { append("CPU") }
                     withStyle(SpanStyle(color = HdColors.Muted)) { append(" · ") }
                     withStyle(SpanStyle(color = HdColors.Lime)) { append("GPU") }
-                    withStyle(SpanStyle(color = HdColors.Muted)) { append(" · dashed line is 90°C") }
+                    withStyle(SpanStyle(color = HdColors.Muted)) {
+                        append(" · dashed line is 90°C · ")
+                        append(
+                            if (history.any { it.cpuAvg != null || it.gpuAvg != null }) {
+                                "solid line is the average, faint is the hottest reading"
+                            } else {
+                                "hottest readings only; averages need the latest monitor on this host"
+                            }
+                        )
+                    }
                 },
                 fontSize = 12.sp,
             )

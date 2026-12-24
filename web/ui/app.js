@@ -283,12 +283,23 @@ function chart(history) {
   if (pts.length < 2) return "";
   const t0 = pts[0].ts, t1 = pts[pts.length - 1].ts, W = 800, H = 150;
   const x = (t) => ((t - t0) / (t1 - t0 || 1)) * W, y = (v) => H - ((v - 20) / 85) * H;
-  const line = (k) => pts.filter((p) => p[k] != null).map((p, i) => `${i ? "L" : "M"}${x(p.ts).toFixed(1)},${y(p[k]).toFixed(1)}`).join("");
+  const at = (k) => (p) => `${x(p.ts).toFixed(1)},${y(p[k]).toFixed(1)}`;
+  const path = (points) => points.length ? "M" + points.join("L") : "";
+  const line = (k) => path(pts.filter((p) => p[k] != null).map(at(k)));
+  // Average as the line, with a faint band up to the hottest reading. Monitors older than averages send only peaks.
+  const sensor = (name, color) => {
+    const both = pts.filter((p) => p[name + "_t"] != null && p[name + "_avg"] != null);
+    const band = path([...both.map(at(name + "_t")), ...both.map(at(name + "_avg")).reverse()]);
+    return `<path d="${band}" fill="${color}" opacity=".13"/>
+    <path d="${line(name + "_t")}" fill="none" stroke="${color}" stroke-width="1" opacity=".35" vector-effect="non-scaling-stroke"/>
+    <path d="${line(name + "_avg")}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  };
+  const hasAvg = pts.some((p) => p.cpu_avg != null || p.gpu_avg != null);
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="24-hour temperatures">
     <line x1="0" x2="${W}" y1="${y(90)}" y2="${y(90)}" stroke="#ff6b6b" stroke-dasharray="5 5" opacity=".7"/>
-    <path d="${line("cpu_t")}" fill="none" stroke="#5ce1ff" stroke-width="2" vector-effect="non-scaling-stroke"/>
-    <path d="${line("gpu_t")}" fill="none" stroke="#b8ff5c" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
-    <div class="muted small">Last 24 hours · <span style="color:var(--cyan)">CPU</span> · <span style="color:var(--lime)">GPU</span> · dashed line is 90°C</div>`;
+    ${sensor("gpu", "#b8ff5c")}
+    ${sensor("cpu", "#5ce1ff")}</svg>
+    <div class="muted small">Last 24 hours · <span style="color:var(--cyan)">CPU</span> · <span style="color:var(--lime)">GPU</span> · dashed line is 90°C · ${hasAvg ? "solid line is the average, faint is the hottest reading" : "hottest readings only; averages need the latest monitor on this host"}</div>`;
 }
 
 // Small line chart over the monitor's 24-hour history, with optional shaded spans.

@@ -82,7 +82,8 @@ def health(mac: bool) -> str:
             bat = 100 if i < 150 else (100 - (i - 150) if unplugged else min(100, 50 + (i - 200)))
             ts = now - (288 - i) * 300
             hist.append({"ts": ts, "ts_start": ts - 240, "rx_bps": 0, "tx_bps": 0, "rx_b": 0, "tx_b": 0,
-                         "cpu_t": round(c, 1), "gpu_t": round(c - 6, 1),
+                         "cpu_t": round(c + 7 + 5 * math.sin(i / 3), 1), "gpu_t": round(c - 3, 1),
+                         "cpu_avg": round(c, 1), "gpu_avg": round(c - 6, 1),
                          "wifi_dbm": round(-48 - 6 * (math.sin(i / 11) + 1) - (18 if 230 < i < 240 else 0)),
                          "inet_ok": 20, "inet_fail": 0, "bat": bat, "ac": not unplugged, "chg": not unplugged and bat < 100})
     up = lambda n, kind, detail, port=None, ms=None, ok=True: {  # noqa: E731

@@ -157,8 +157,12 @@ struct HistoryPoint: Codable, Identifiable, Equatable {
     var txBps: Double
     var rxB: Double
     var txB: Double
+    /// Hottest reading in the span.
     var cpuT: Double?
     var gpuT: Double?
+    /// Average over the span; nil from monitors (or minutes) older than averages.
+    var cpuAvg: Double?
+    var gpuAvg: Double?
     var tsStart: Double?
     var wifiDbm: Double?
     var wifiMinDbm: Double?
@@ -185,6 +189,8 @@ struct HistoryPoint: Codable, Identifiable, Equatable {
         case txB = "tx_b"
         case cpuT = "cpu_t"
         case gpuT = "gpu_t"
+        case cpuAvg = "cpu_avg"
+        case gpuAvg = "gpu_avg"
         case tsStart = "ts_start"
         case wifiDbm = "wifi_dbm"
         case wifiMinDbm = "wifi_min_dbm"
